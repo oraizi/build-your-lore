@@ -52,20 +52,29 @@ func _create_army(faction: String, is_player: bool) -> Array:
 	var idx: int = 0
 
 	var layout: Array = [
-		{"type": GameConstants.UnitType.LEADER, "col": 5, "row": 9},
-		{"type": GameConstants.UnitType.TANK,   "col": 3, "row": 8},
-		{"type": GameConstants.UnitType.TANK,   "col": 7, "row": 8},
-		{"type": GameConstants.UnitType.HEALER, "col": 4, "row": 8},
-		{"type": GameConstants.UnitType.HEALER, "col": 6, "row": 8},
-		{"type": GameConstants.UnitType.ARCHER, "col": 1, "row": 7},
-		{"type": GameConstants.UnitType.ARCHER, "col": 9, "row": 7},
-		{"type": GameConstants.UnitType.PAWN,   "col": 2, "row": 6},
-		{"type": GameConstants.UnitType.PAWN,   "col": 3, "row": 6},
-		{"type": GameConstants.UnitType.PAWN,   "col": 4, "row": 6},
-		{"type": GameConstants.UnitType.PAWN,   "col": 5, "row": 6},
-		{"type": GameConstants.UnitType.PAWN,   "col": 6, "row": 6},
-		{"type": GameConstants.UnitType.PAWN,   "col": 7, "row": 6},
-		{"type": GameConstants.UnitType.PAWN,   "col": 8, "row": 6},
+		# Back row — Leader flanked by Tanks + Healers
+		{"type": GameConstants.UnitType.LEADER, "col": 8,  "row": 13},
+		{"type": GameConstants.UnitType.TANK,   "col": 4,  "row": 12},
+		{"type": GameConstants.UnitType.TANK,   "col": 8,  "row": 12},
+		{"type": GameConstants.UnitType.TANK,   "col": 12, "row": 12},
+		{"type": GameConstants.UnitType.HEALER, "col": 6,  "row": 12},
+		{"type": GameConstants.UnitType.HEALER, "col": 10, "row": 12},
+		# Mid row — Archers
+		{"type": GameConstants.UnitType.ARCHER, "col": 2,  "row": 11},
+		{"type": GameConstants.UnitType.ARCHER, "col": 6,  "row": 11},
+		{"type": GameConstants.UnitType.ARCHER, "col": 10, "row": 11},
+		{"type": GameConstants.UnitType.ARCHER, "col": 14, "row": 11},
+		# Front rows — Pawns
+		{"type": GameConstants.UnitType.PAWN,   "col": 1,  "row": 10},
+		{"type": GameConstants.UnitType.PAWN,   "col": 3,  "row": 10},
+		{"type": GameConstants.UnitType.PAWN,   "col": 5,  "row": 10},
+		{"type": GameConstants.UnitType.PAWN,   "col": 7,  "row": 10},
+		{"type": GameConstants.UnitType.PAWN,   "col": 9,  "row": 10},
+		{"type": GameConstants.UnitType.PAWN,   "col": 11, "row": 10},
+		{"type": GameConstants.UnitType.PAWN,   "col": 13, "row": 10},
+		{"type": GameConstants.UnitType.PAWN,   "col": 4,  "row": 9},
+		{"type": GameConstants.UnitType.PAWN,   "col": 8,  "row": 9},
+		{"type": GameConstants.UnitType.PAWN,   "col": 12, "row": 9},
 	]
 
 	for entry: Dictionary in layout:

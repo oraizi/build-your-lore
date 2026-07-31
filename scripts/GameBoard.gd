@@ -31,8 +31,9 @@ func _setup_lighting() -> void:
 	add_child(env_node)
 
 func _setup_camera() -> void:
-	camera.position         = Vector3(8.25, 16.0, 16.0)
-	camera.rotation_degrees = Vector3(-45.0, 0.0, 0.0)
+	# Center on new 16×14 board (cols 0-15, rows 0-13, cell 2.0)
+	camera.position         = Vector3(15.0, 32.0, 34.0)
+	camera.rotation_degrees = Vector3(-46.0, 0.0, 0.0)
 
 # ── Grid ───────────────────────────────────────────────────────────
 func _build_grid() -> void:
