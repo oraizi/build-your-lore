@@ -35,6 +35,12 @@ node_modules/
 dist/
 .env
 
+# Godot
+.godot/
+*.translation
+export_presets.cfg
+*.import
+
 # OS
 .DS_Store
 Thumbs.db
