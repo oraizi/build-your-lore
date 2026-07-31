@@ -1,0 +1,547 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>QCM — Build Your Lore</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    font-family: 'Segoe UI', system-ui, sans-serif;
+    background: #0f0f1a;
+    color: #e8e8f0;
+    min-height: 100vh;
+    padding: 40px 20px;
+  }
+
+  .container {
+    max-width: 760px;
+    margin: 0 auto;
+  }
+
+  header {
+    text-align: center;
+    margin-bottom: 48px;
+  }
+
+  header h1 {
+    font-size: 2rem;
+    font-weight: 700;
+    letter-spacing: 0.05em;
+    color: #c9a84c;
+    margin-bottom: 8px;
+  }
+
+  header p {
+    color: #888;
+    font-size: 0.95rem;
+  }
+
+  .progress-bar {
+    height: 4px;
+    background: #1e1e30;
+    border-radius: 2px;
+    margin-bottom: 40px;
+    overflow: hidden;
+  }
+
+  .progress-fill {
+    height: 100%;
+    background: linear-gradient(90deg, #c9a84c, #e8c96c);
+    border-radius: 2px;
+    transition: width 0.4s ease;
+    width: 0%;
+  }
+
+  .question-card {
+    background: #16162a;
+    border: 1px solid #2a2a45;
+    border-radius: 16px;
+    padding: 32px;
+    margin-bottom: 24px;
+    transition: border-color 0.2s;
+  }
+
+  .question-card.answered { border-color: #2a2a45; }
+
+  .question-number {
+    font-size: 0.75rem;
+    font-weight: 600;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: #c9a84c;
+    margin-bottom: 12px;
+  }
+
+  .question-section {
+    font-size: 0.7rem;
+    text-transform: uppercase;
+    letter-spacing: 0.1em;
+    color: #555;
+    margin-bottom: 6px;
+  }
+
+  .question-text {
+    font-size: 1.1rem;
+    font-weight: 500;
+    line-height: 1.5;
+    margin-bottom: 24px;
+    color: #ddd;
+  }
+
+  .options {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+
+  .option {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    padding: 14px 18px;
+    background: #1e1e35;
+    border: 1.5px solid #2a2a45;
+    border-radius: 10px;
+    cursor: pointer;
+    transition: all 0.15s ease;
+    user-select: none;
+  }
+
+  .option:hover:not(.locked) {
+    background: #252540;
+    border-color: #c9a84c55;
+    transform: translateX(3px);
+  }
+
+  .option.selected {
+    background: #252540;
+    border-color: #c9a84c;
+  }
+
+  .option.correct {
+    background: #0d2b1a;
+    border-color: #2ecc71;
+    color: #2ecc71;
+  }
+
+  .option.wrong {
+    background: #2b0d0d;
+    border-color: #e74c3c;
+    color: #e74c3c;
+  }
+
+  .option.locked { cursor: default; }
+
+  .option-letter {
+    width: 28px;
+    height: 28px;
+    border-radius: 6px;
+    background: #2a2a45;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-weight: 700;
+    font-size: 0.8rem;
+    flex-shrink: 0;
+    color: #aaa;
+  }
+
+  .option.correct .option-letter { background: #2ecc71; color: #000; }
+  .option.wrong .option-letter { background: #e74c3c; color: #fff; }
+  .option.selected:not(.correct):not(.wrong) .option-letter { background: #c9a84c; color: #000; }
+
+  .option-text { font-size: 0.95rem; line-height: 1.4; }
+
+  .feedback {
+    margin-top: 16px;
+    padding: 14px 18px;
+    border-radius: 10px;
+    font-size: 0.9rem;
+    line-height: 1.5;
+    display: none;
+  }
+
+  .feedback.show { display: block; }
+  .feedback.correct-fb { background: #0d2b1a; border: 1px solid #2ecc7133; color: #7debb0; }
+  .feedback.wrong-fb { background: #2b0d0d; border: 1px solid #e74c3c33; color: #f0877a; }
+
+  .results {
+    display: none;
+    text-align: center;
+    padding: 48px 32px;
+    background: #16162a;
+    border: 1px solid #2a2a45;
+    border-radius: 16px;
+    margin-top: 32px;
+  }
+
+  .results.show { display: block; }
+
+  .score-display {
+    font-size: 5rem;
+    font-weight: 800;
+    color: #c9a84c;
+    line-height: 1;
+    margin-bottom: 8px;
+  }
+
+  .score-label { color: #888; font-size: 1rem; margin-bottom: 24px; }
+
+  .score-verdict {
+    font-size: 1.3rem;
+    font-weight: 600;
+    margin-bottom: 12px;
+  }
+
+  .score-comment { color: #888; font-size: 0.95rem; margin-bottom: 32px; }
+
+  .btn-restart {
+    background: linear-gradient(135deg, #c9a84c, #e8c96c);
+    color: #0f0f1a;
+    border: none;
+    padding: 14px 32px;
+    border-radius: 10px;
+    font-size: 1rem;
+    font-weight: 700;
+    cursor: pointer;
+    transition: opacity 0.2s;
+  }
+
+  .btn-restart:hover { opacity: 0.9; }
+
+  .score-breakdown {
+    display: flex;
+    justify-content: center;
+    gap: 24px;
+    margin-bottom: 32px;
+    flex-wrap: wrap;
+  }
+
+  .breakdown-item {
+    background: #1e1e35;
+    border-radius: 10px;
+    padding: 12px 20px;
+    font-size: 0.85rem;
+    color: #aaa;
+  }
+
+  .breakdown-item strong { color: #e8e8f0; font-size: 1.2rem; display: block; }
+</style>
+</head>
+<body>
+<div class="container">
+  <header>
+    <h1>⚔ Build Your Lore</h1>
+    <p>QCM — Vision produit & mécaniques de jeu</p>
+  </header>
+
+  <div class="progress-bar">
+    <div class="progress-fill" id="progressFill"></div>
+  </div>
+
+  <div id="questionsContainer"></div>
+
+  <div class="results" id="results">
+    <div class="score-display" id="scoreDisplay"></div>
+    <div class="score-label" id="scoreLabel"></div>
+    <div class="score-verdict" id="scoreVerdict"></div>
+    <div class="score-comment" id="scoreComment"></div>
+    <div class="score-breakdown" id="scoreBreakdown"></div>
+    <button class="btn-restart" onclick="restart()">Recommencer</button>
+  </div>
+</div>
+
+<script>
+const questions = [
+  {
+    section: "Vision & philosophie",
+    text: "Quelle est la vraie raison pour laquelle un joueur doit perdre une partie ?",
+    options: ["Il avait moins d'unités au départ", "Il a mal anticipé le choix de son adversaire", "Sa faction était désavantagée", "Son personnage avait un moral trop faible"],
+    answer: 1,
+    feedback: { correct: "C'est la promesse centrale du jeu : perdre = avoir mal lu ou anticipé l'adversaire, jamais à cause d'un déséquilibre stat.", wrong: "La philosophie core : la défaite doit toujours être attribuable à une mauvaise décision ou anticipation du joueur." }
+  },
+  {
+    section: "Vision & philosophie",
+    text: "Parmi ces affirmations, laquelle contredit la philosophie du jeu ?",
+    options: ["Le terrain influence le résultat des combats", "Un joueur avec 100h de jeu a une armée statistiquement plus forte", "Une décision peut être excellente et pourtant mener à une défaite", "Les factions sont équilibrées en termes de gameplay"],
+    answer: 1,
+    feedback: { correct: "Après 100h, le joueur a une identité plus riche (lore, réputation, visuels) — jamais une armée plus forte stat.", wrong: "La différenciation se fait par le lore et la réputation, pas par des stats supérieures." }
+  },
+  {
+    section: "Vision & philosophie",
+    text: "Qu'est-ce que le joueur 'construit' réellement en jouant ?",
+    options: ["Une armée de plus en plus puissante", "Une base de ressources", "Une identité narrative unique", "Un arbre de compétences"],
+    answer: 2,
+    feedback: { correct: "Build Your Lore = construire son lore personnel, son histoire, sa réputation.", wrong: "Le titre est littéral : construire son lore, pas ses statistiques." }
+  },
+  {
+    section: "Structure d'un combat",
+    text: "Combien d'unités compose une armée complète ?",
+    options: ["12", "13", "14", "15"],
+    answer: 2,
+    feedback: { correct: "7 pions + 2 tanks + 2 archers + 2 soigneurs + 1 personnage principal = 14.", wrong: "7 pions + 2 tanks + 2 archers + 2 soigneurs + 1 personnage principal = 14 unités." }
+  },
+  {
+    section: "Structure d'un combat",
+    text: "Qu'est-ce qui déclenche une défaite immédiate ?",
+    options: ["Perdre tous ses pions", "Le moral tombe à 0", "Le personnage principal est éliminé", "Perdre ses 2 tanks et ses 2 archers"],
+    answer: 2,
+    feedback: { correct: "La condition de victoire est claire : éliminer le personnage principal adverse.", wrong: "Seule la mort du personnage principal entraîne une défaite immédiate." }
+  },
+  {
+    section: "Structure d'un combat",
+    text: "Quelle est la durée approximative d'une partie ?",
+    options: ["1 à 2 minutes", "5 à 10 minutes", "20 à 30 minutes", "Variable, sans limite définie"],
+    answer: 1,
+    feedback: { correct: "5 à 10 minutes — le jeu reste rapide et mobile-friendly.", wrong: "5 à 10 minutes, en 15 à 20 tours." }
+  },
+  {
+    section: "Mécaniques de décision",
+    text: "Combien de choix sont proposés à chaque tour ?",
+    options: ["2", "3", "4", "Variable selon la situation"],
+    answer: 1,
+    feedback: { correct: "Toujours exactement 3 choix — c'est une règle fixe du système.", wrong: "Le nombre de choix est toujours fixe : 3, quelles que soient les circonstances." }
+  },
+  {
+    section: "Mécaniques de décision",
+    text: "Les catégories de choix (offensif / défensif / tactique) sont-elles affichées dans l'interface ?",
+    options: ["Oui, toujours affichées clairement", "Oui, mais uniquement pour les débutants", "Non, le joueur voit uniquement des ordres concrets", "Oui, avec une couleur par catégorie"],
+    answer: 2,
+    feedback: { correct: "Le joueur voit des ordres concrets ('Les tanks couvrent les archers'), jamais les labels de catégorie.", wrong: "Les catégories existent conceptuellement mais ne sont jamais affichées au joueur — seulement les ordres concrets." }
+  },
+  {
+    section: "Mécaniques de décision",
+    text: "Que voit le joueur concernant les choix de son adversaire ?",
+    options: ["Les 3 options disponibles chez l'adversaire", "Uniquement le choix final effectué", "Rien du tout", "Le type de choix mais pas le détail"],
+    answer: 1,
+    feedback: { correct: "Le joueur voit seulement le choix effectué : 'Laurent a décidé d'envoyer ses tanks au centre.'", wrong: "Seulement le choix final est révélé, jamais les options disponibles ni les catégories." }
+  },
+  {
+    section: "Mécaniques de décision",
+    text: "Combien de secondes les joueurs ont-ils pour choisir à chaque tour ?",
+    options: ["10 secondes chacun", "30 secondes chacun", "20 secondes au total pour les deux", "Illimité, avec pénalité"],
+    answer: 2,
+    feedback: { correct: "20 secondes partagées entre les deux joueurs — les choix sont simultanés.", wrong: "20 secondes communes aux deux joueurs pour maintenir le rythme rapide." }
+  },
+  {
+    section: "Mécaniques de décision",
+    text: "Le joueur peut-il déplacer directement ses unités sur la carte ?",
+    options: ["Oui, librement", "Oui, mais uniquement le personnage principal", "Non, il choisit uniquement des ordres", "Oui, une unité par tour"],
+    answer: 2,
+    feedback: { correct: "Jamais de déplacement direct — le joueur choisit des ordres, les unités les exécutent.", wrong: "Le pilier fondamental : pas de déplacement direct d'unités, uniquement des ordres." }
+  },
+  {
+    section: "Moral & terrain",
+    text: "Quelle est la plage de valeurs du moral ?",
+    options: ["-100 à +100", "0 à 10", "0 à 100", "1 à 5 étoiles"],
+    answer: 2,
+    feedback: { correct: "Le moral est compris entre 0 et 100, visible par le joueur.", wrong: "Le moral va de 0 à 100 et est visible en permanence." }
+  },
+  {
+    section: "Moral & terrain",
+    text: "Que se passe-t-il concrètement si le moral tombe à 0 ?",
+    options: ["Défaite immédiate", "Les unités fuient automatiquement", "L'armée devient plus fragile mais continue à combattre", "Le personnage principal perd 50% de ses PV"],
+    answer: 2,
+    feedback: { correct: "Moral à 0 = armée fragile, pas de défaite ou fuite automatique.", wrong: "Un moral faible rend l'armée fragile sans provoquer de fuite ni de défaite instantanée." }
+  },
+  {
+    section: "Moral & terrain",
+    text: "Comment sont conçues les cartes de combat ?",
+    options: ["Asymétriques, pour favoriser l'attaquant", "Symétriques, l'équilibrage est prioritaire", "Générées aléatoirement à chaque partie", "Choisies par le joueur avant la bataille"],
+    answer: 1,
+    feedback: { correct: "Symétrie = équité garantie entre les deux joueurs.", wrong: "Les cartes sont symétriques pour que aucun camp n'ait d'avantage de position." }
+  },
+  {
+    section: "Factions & progression",
+    text: "Pourquoi choisir une faction plutôt qu'une autre ?",
+    options: ["Pour obtenir des unités plus fortes", "Pour avoir des compétences spéciales", "Pour le lore, les visuels et la réputation — pas pour un avantage gameplay", "Pour accéder à des cartes exclusives"],
+    answer: 2,
+    feedback: { correct: "Les factions sont équilibrées en gameplay — le choix est purement narratif et cosmétique.", wrong: "Un joueur ne devrait jamais gagner parce qu'il joue une faction plutôt qu'une autre." }
+  },
+  {
+    section: "Factions & progression",
+    text: "Que se passe-t-il si un joueur a une réputation très négative dans sa faction ?",
+    options: ["Il est expulsé définitivement", "Il perd des unités de manière permanente", "Il est mal vu mais ne peut jamais être expulsé", "Il ne peut plus participer aux événements narratifs"],
+    answer: 2,
+    feedback: { correct: "La réputation négative a des conséquences narratives, jamais l'expulsion.", wrong: "Le joueur peut être mal vu au sein de sa faction, mais il ne peut jamais en être expulsé." }
+  },
+  {
+    section: "Factions & progression",
+    text: "Un dirigeant peut-il avoir plusieurs traits de personnalité simultanément ?",
+    options: ["Non, une seule personnalité dominante", "Oui, avec une répartition en % (ex: 60% arrogant, 40% honorable)", "Oui, mais limité à 2 traits maximum", "Non, la personnalité est fixée à la création"],
+    answer: 1,
+    feedback: { correct: "La personnalité est un mélange évolutif — 60% arrogant + 40% honorable est possible.", wrong: "Le personnage n'est jamais limité à une seule personnalité, c'est un mélange en pourcentages." }
+  },
+  {
+    section: "Design critique",
+    text: "Quel est le risque principal si le système de génération des choix est mal calibré ?",
+    options: ["Les parties durent trop longtemps", "Le joueur perçoit une injustice et blâme le système plutôt que ses décisions", "Les factions deviennent déséquilibrées", "Le moral devient inutile"],
+    answer: 1,
+    feedback: { correct: "Si le joueur sent que les choix ne reflètent pas bien la situation, il va externaliser la défaite — ce qui brise la promesse du jeu.", wrong: "Le risque core : si les choix semblent arbitraires, la promesse 'j'ai perdu car j'ai mal décidé' s'effondre." }
+  },
+  {
+    section: "Design critique",
+    text: "Que voit le joueur avant de choisir un ordre ambigu ?",
+    options: ["Les probabilités de succès de chaque choix", "Les statistiques cachées des unités impliquées", "Aucune info sur le risque exact ou les conséquences", "Une indication si le choix est un piège"],
+    answer: 2,
+    feedback: { correct: "Le joueur ne connaît jamais le risque exact ni les probabilités — c'est le principe d'incertitude tactique.", wrong: "Le joueur ne voit pas les risques, probabilités ou conséquences exactes. C'est intentionnel." }
+  },
+  {
+    section: "Design critique",
+    text: "Parmi ces mécaniques, laquelle N'existe PAS dans Build Your Lore ?",
+    options: ["Des choix pièges non signalés", "Des événements narratifs à la fin d'une bataille", "Un système de ressources à accumuler entre les tours", "Une évolution visuelle du personnage selon ses choix"],
+    answer: 2,
+    feedback: { correct: "Aucune ressource à farmer — tout repose sur les décisions tactiques et narratives.", wrong: "Il n'y a pas de système de ressources à accumuler. Toute la progression est narrative et visuelle." }
+  }
+];
+
+let answered = 0;
+let score = 0;
+let sectionScores = {};
+
+function buildQuiz() {
+  const container = document.getElementById('questionsContainer');
+  container.innerHTML = '';
+  answered = 0;
+  score = 0;
+  sectionScores = {};
+
+  questions.forEach((q, qi) => {
+    const card = document.createElement('div');
+    card.className = 'question-card';
+    card.id = `q${qi}`;
+
+    const secDiv = document.createElement('div');
+    secDiv.className = 'question-section';
+    secDiv.textContent = q.section;
+
+    const numDiv = document.createElement('div');
+    numDiv.className = 'question-number';
+    numDiv.textContent = `Question ${qi + 1} / ${questions.length}`;
+
+    const textDiv = document.createElement('div');
+    textDiv.className = 'question-text';
+    textDiv.textContent = q.text;
+
+    const optionsDiv = document.createElement('div');
+    optionsDiv.className = 'options';
+
+    const letters = ['A', 'B', 'C', 'D'];
+    q.options.forEach((opt, oi) => {
+      const btn = document.createElement('div');
+      btn.className = 'option';
+      btn.id = `q${qi}o${oi}`;
+      btn.innerHTML = `<span class="option-letter">${letters[oi]}</span><span class="option-text">${opt}</span>`;
+      btn.onclick = () => select(qi, oi);
+      optionsDiv.appendChild(btn);
+    });
+
+    const feedbackDiv = document.createElement('div');
+    feedbackDiv.className = 'feedback';
+    feedbackDiv.id = `feedback${qi}`;
+
+    card.appendChild(secDiv);
+    card.appendChild(numDiv);
+    card.appendChild(textDiv);
+    card.appendChild(optionsDiv);
+    card.appendChild(feedbackDiv);
+    container.appendChild(card);
+  });
+
+  updateProgress();
+}
+
+function select(qi, oi) {
+  const q = questions[qi];
+  const options = document.querySelectorAll(`#q${qi} .option`);
+  const feedback = document.getElementById(`feedback${qi}`);
+
+  // Already answered?
+  if (options[0].classList.contains('locked')) return;
+
+  const isCorrect = oi === q.answer;
+
+  options.forEach((opt, i) => {
+    opt.classList.add('locked');
+    if (i === q.answer) opt.classList.add('correct');
+    else if (i === oi && !isCorrect) opt.classList.add('wrong');
+  });
+
+  if (isCorrect) {
+    score++;
+    feedback.className = 'feedback show correct-fb';
+    feedback.innerHTML = `✓ ${q.feedback.correct}`;
+  } else {
+    feedback.className = 'feedback show wrong-fb';
+    feedback.innerHTML = `✗ ${q.feedback.wrong}`;
+  }
+
+  // Track by section
+  if (!sectionScores[q.section]) sectionScores[q.section] = { correct: 0, total: 0 };
+  sectionScores[q.section].total++;
+  if (isCorrect) sectionScores[q.section].correct++;
+
+  answered++;
+  updateProgress();
+
+  if (answered === questions.length) {
+    setTimeout(showResults, 800);
+  }
+}
+
+function updateProgress() {
+  const pct = (answered / questions.length) * 100;
+  document.getElementById('progressFill').style.width = pct + '%';
+}
+
+function showResults() {
+  const results = document.getElementById('results');
+  const pct = Math.round((score / questions.length) * 100);
+
+  document.getElementById('scoreDisplay').textContent = `${score}/${questions.length}`;
+  document.getElementById('scoreLabel').textContent = `soit ${pct}%`;
+
+  let verdict, comment;
+  if (pct >= 90) {
+    verdict = "Vision cristalline ⚔";
+    comment = "Tu as totalement intégré la philosophie et les mécaniques du jeu.";
+  } else if (pct >= 70) {
+    verdict = "Bon commandant";
+    comment = "Quelques zones d'ombre sur les mécaniques — mais la vision est là.";
+  } else if (pct >= 50) {
+    verdict = "Apprenti dirigeant";
+    comment = "La philosophie générale passe, mais les détails mécaniques méritent relecture.";
+  } else {
+    verdict = "La bataille commence";
+    comment = "Relis le document de vision — plusieurs piliers fondamentaux restent à clarifier.";
+  }
+
+  document.getElementById('scoreVerdict').textContent = verdict;
+  document.getElementById('scoreComment').textContent = comment;
+
+  // Section breakdown
+  const breakdown = document.getElementById('scoreBreakdown');
+  breakdown.innerHTML = '';
+  Object.entries(sectionScores).forEach(([sec, data]) => {
+    const div = document.createElement('div');
+    div.className = 'breakdown-item';
+    div.innerHTML = `<strong>${data.correct}/${data.total}</strong>${sec}`;
+    breakdown.appendChild(div);
+  });
+
+  results.classList.add('show');
+  results.scrollIntoView({ behavior: 'smooth', block: 'start' });
+}
+
+function restart() {
+  document.getElementById('results').classList.remove('show');
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+  setTimeout(() => buildQuiz(), 400);
+}
+
+buildQuiz();
+</script>
+</body>
+</html>
