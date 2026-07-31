@@ -1,4 +1,5 @@
 extends Node
+class_name GameData
 
 # Grid dimensions
 const GRID_COLS := 11
