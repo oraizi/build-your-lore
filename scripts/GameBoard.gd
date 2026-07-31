@@ -8,9 +8,27 @@ var unit_nodes : Dictionary = {}
 
 func _ready() -> void:
 	_setup_camera()
+	_setup_lighting()
 	_build_grid()
 	_spawn_units()
 	GameManager.phase_changed.connect(_on_phase_changed)
+
+func _setup_lighting() -> void:
+	var light := DirectionalLight3D.new()
+	light.rotation_degrees = Vector3(-52.0, 28.0, 0.0)
+	light.light_energy = 1.15
+	light.light_color = Color(1.0, 0.95, 0.88)
+	light.shadow_enabled = true
+	add_child(light)
+
+	var env_node := WorldEnvironment.new()
+	var env := Environment.new()
+	env.background_mode = Environment.BG_COLOR
+	env.background_color = Color(0.055, 0.055, 0.10)
+	env.ambient_light_color = Color(0.25, 0.26, 0.36)
+	env.ambient_light_energy = 0.65
+	env_node.environment = env
+	add_child(env_node)
 
 func _setup_camera() -> void:
 	camera.position         = Vector3(8.25, 16.0, 16.0)
