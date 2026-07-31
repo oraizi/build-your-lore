@@ -6,8 +6,9 @@ var _p_moral_bar:  ProgressBar
 var _o_moral_bar:  ProgressBar
 var _p_label:      Label
 var _o_label:      Label
-var _choice_panel: Control
-var _reveal_panel: Control
+var _choice_panel:   Control
+var _opponent_panel: Control
+var _reveal_panel:   Control
 var _reveal_text:  Label
 var _combat_panel: Control
 var _log_label:    Label
@@ -17,11 +18,13 @@ var _restart_btn:  Button
 func _ready() -> void:
 	_build_top_bar()
 	_build_choice_panel()
+	_build_opponent_panel()
 	_build_reveal_panel()
 	_build_combat_panel()
 	GameManager.phase_changed.connect(_on_phase_changed)
 	GameManager.turn_ended.connect(_on_turn_ended)
 	GameManager.game_over.connect(_on_game_over)
+	GameManager.opponent_choice_needed.connect(_on_opponent_choice_needed)
 	_on_phase_changed("decision")
 
 func _process(_delta: float) -> void:
@@ -154,6 +157,40 @@ func _add_choice_btn(parent: HBoxContainer, txt: String, choice: String, col: Co
 	btn.pressed.connect(func(): GameManager.select_choice(choice))
 	parent.add_child(btn)
 
+# ── Opponent choice panel ──────────────────────────────────────────
+func _build_opponent_panel() -> void:
+	_opponent_panel = _make_bottom_panel(0.80)
+	_opponent_panel.visible = false
+
+	var vb: VBoxContainer = VBoxContainer.new()
+	vb.alignment = BoxContainer.ALIGNMENT_CENTER
+	_opponent_panel.add_child(vb)
+
+	var lbl: Label = Label.new()
+	lbl.text = "Stratégie de l'adversaire (EGYPT)"
+	lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	lbl.add_theme_font_size_override("font_size", 13)
+	lbl.add_theme_color_override("font_color", Color(0.96, 0.62, 0.04))
+	vb.add_child(lbl)
+
+	var hb: HBoxContainer = HBoxContainer.new()
+	hb.alignment = BoxContainer.ALIGNMENT_CENTER
+	hb.add_theme_constant_override("separation", 18)
+	vb.add_child(hb)
+
+	_add_opp_btn(hb, "⚔  Offensive", "offensive", Color(0.80, 0.18, 0.16))
+	_add_opp_btn(hb, "⚡  Tactique",  "tactical",  Color(0.18, 0.42, 0.82))
+	_add_opp_btn(hb, "🛡  Défensive", "defensive", Color(0.14, 0.62, 0.26))
+
+func _add_opp_btn(parent: HBoxContainer, txt: String, choice: String, col: Color) -> void:
+	var btn: Button = Button.new()
+	btn.text = txt
+	btn.custom_minimum_size = Vector2(158.0, 52.0)
+	btn.add_theme_font_size_override("font_size", 15)
+	_style_btn(btn, col * 0.55, col * 0.88)
+	btn.pressed.connect(func(): GameManager.select_opponent_choice(choice))
+	parent.add_child(btn)
+
 # ── Reveal panel ───────────────────────────────────────────────────
 func _build_reveal_panel() -> void:
 	_reveal_panel = _make_bottom_panel(0.82)
@@ -250,12 +287,18 @@ func _style_btn(btn: Button, normal_col: Color, hover_col: Color) -> void:
 func _on_next_pressed()    -> void: GameManager.next_turn()
 func _on_restart_pressed() -> void: GameManager.restart()
 
+func _on_opponent_choice_needed() -> void:
+	_choice_panel.visible   = false
+	_opponent_panel.visible = true
+	_timer_label.visible    = false
+
 func _on_phase_changed(phase: String) -> void:
-	_turn_label.text     = "TOUR %d" % GameManager.turn
-	_choice_panel.visible = phase == "decision"
-	_reveal_panel.visible = phase == "reveal"
-	_combat_panel.visible = phase == "combat"
-	_timer_label.visible  = phase == "decision"
+	_turn_label.text        = "TOUR %d" % GameManager.turn
+	_choice_panel.visible   = phase == "decision"
+	_opponent_panel.visible = false
+	_reveal_panel.visible   = phase == "reveal"
+	_combat_panel.visible   = phase == "combat"
+	_timer_label.visible    = phase == "decision"
 
 	if phase == "reveal":
 		var p: String = _choice_name(GameManager.player_selected)

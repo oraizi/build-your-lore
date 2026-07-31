@@ -3,6 +3,7 @@ extends Node
 signal phase_changed(phase: String)
 signal turn_ended(result: Dictionary)
 signal game_over(winner: String)
+signal opponent_choice_needed
 
 enum Phase { DECISION, REVEAL, COMBAT }
 
@@ -92,18 +93,22 @@ func _generate_choices() -> void:
 
 func _auto_select() -> void:
 	var idx: int = randi() % player_choices.size()
-	select_choice(str(player_choices[idx].get("type", "tactical")))
+	player_selected = str(player_choices[idx].get("type", "tactical"))
+	var opts: Array = ["offensive", "tactical", "defensive"]
+	select_opponent_choice(str(opts[randi() % opts.size()]))
 
 # ── Player action ──────────────────────────────────────────────────
 func select_choice(choice_type: String) -> void:
 	if current_phase != Phase.DECISION: return
-	player_selected   = choice_type
-	opponent_selected = _pick_opponent_choice()
-	_set_phase(Phase.REVEAL)
+	if player_selected != "": return
+	player_selected = choice_type
+	opponent_choice_needed.emit()
 
-func _pick_opponent_choice() -> String:
-	var opts: Array = ["offensive", "tactical", "defensive"]
-	return str(opts[randi() % opts.size()])
+func select_opponent_choice(choice: String) -> void:
+	if current_phase != Phase.DECISION: return
+	opponent_selected = choice
+	_set_phase(Phase.REVEAL)
+	get_tree().create_timer(1.2).timeout.connect(resolve_combat, CONNECT_ONE_SHOT)
 
 # ── Resolution ────────────────────────────────────────────────────
 func resolve_combat() -> void:
