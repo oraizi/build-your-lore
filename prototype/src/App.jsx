@@ -127,6 +127,13 @@ export default function App() {
     return () => clearInterval(id);
   }, [state.phase, state.selectedChoice]);
 
+  // Auto-resolve after reveal
+  useEffect(() => {
+    if (state.phase !== 'reveal') return;
+    const id = setTimeout(() => dispatch({ type: 'RESOLVE' }), 1800);
+    return () => clearTimeout(id);
+  }, [state.phase]);
+
   const hoveredChoice = state.playerChoices.find(c => c.id === state.hoveredChoiceId);
 
   return (
@@ -179,7 +186,6 @@ export default function App() {
               opponentChoice={state.opponentChoiceObj}
               playerName={state.player.name}
               opponentName={state.opponent.name}
-              onContinue={() => dispatch({ type: 'RESOLVE' })}
             />
           )}
 

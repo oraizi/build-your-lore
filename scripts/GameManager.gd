@@ -46,36 +46,36 @@ func _init_units() -> void:
 	opponent_units = _create_army(opponent_faction, false)
 
 func _create_army(faction: String, is_player: bool) -> Array:
-	var GD := get_node("/root/GameData")
-	var py := func(y: int) -> int: return y if is_player else (GD.GRID_ROWS - 1 - y)
-	var units := []
-	var id_prefix := "P" if is_player else "O"
-	var idx := 0
+	var units: Array = []
+	var id_prefix: String = "P" if is_player else "O"
+	var idx: int = 0
 
-	var layout := [
-		{"type": GD.UnitType.LEADER, "col": 5, "row": 9},
-		{"type": GD.UnitType.TANK,   "col": 3, "row": 8},
-		{"type": GD.UnitType.TANK,   "col": 7, "row": 8},
-		{"type": GD.UnitType.HEALER, "col": 4, "row": 8},
-		{"type": GD.UnitType.HEALER, "col": 6, "row": 8},
-		{"type": GD.UnitType.ARCHER, "col": 1, "row": 7},
-		{"type": GD.UnitType.ARCHER, "col": 9, "row": 7},
-		{"type": GD.UnitType.PAWN,   "col": 2, "row": 6},
-		{"type": GD.UnitType.PAWN,   "col": 3, "row": 6},
-		{"type": GD.UnitType.PAWN,   "col": 4, "row": 6},
-		{"type": GD.UnitType.PAWN,   "col": 5, "row": 6},
-		{"type": GD.UnitType.PAWN,   "col": 6, "row": 6},
-		{"type": GD.UnitType.PAWN,   "col": 7, "row": 6},
-		{"type": GD.UnitType.PAWN,   "col": 8, "row": 6},
+	var layout: Array = [
+		{"type": GameConstants.UnitType.LEADER, "col": 5, "row": 9},
+		{"type": GameConstants.UnitType.TANK,   "col": 3, "row": 8},
+		{"type": GameConstants.UnitType.TANK,   "col": 7, "row": 8},
+		{"type": GameConstants.UnitType.HEALER, "col": 4, "row": 8},
+		{"type": GameConstants.UnitType.HEALER, "col": 6, "row": 8},
+		{"type": GameConstants.UnitType.ARCHER, "col": 1, "row": 7},
+		{"type": GameConstants.UnitType.ARCHER, "col": 9, "row": 7},
+		{"type": GameConstants.UnitType.PAWN,   "col": 2, "row": 6},
+		{"type": GameConstants.UnitType.PAWN,   "col": 3, "row": 6},
+		{"type": GameConstants.UnitType.PAWN,   "col": 4, "row": 6},
+		{"type": GameConstants.UnitType.PAWN,   "col": 5, "row": 6},
+		{"type": GameConstants.UnitType.PAWN,   "col": 6, "row": 6},
+		{"type": GameConstants.UnitType.PAWN,   "col": 7, "row": 6},
+		{"type": GameConstants.UnitType.PAWN,   "col": 8, "row": 6},
 	]
 
-	for entry in layout:
+	for entry: Dictionary in layout:
+		var row_val: int = int(entry.get("row", 0))
+		var flipped_row: int = row_val if is_player else (GameConstants.GRID_ROWS - 1 - row_val)
 		units.append({
 			"id":      "%s%d" % [id_prefix, idx],
-			"type":    entry.type,
+			"type":    int(entry.get("type", GameConstants.UnitType.PAWN)),
 			"faction": faction,
-			"col":     entry.col,
-			"row":     py.call(entry.row),
+			"col":     int(entry.get("col", 0)),
+			"row":     flipped_row,
 			"alive":   true,
 		})
 		idx += 1
@@ -91,8 +91,8 @@ func _generate_choices() -> void:
 	]
 
 func _auto_select() -> void:
-	var idx := randi() % player_choices.size()
-	select_choice(player_choices[idx].type)
+	var idx: int = randi() % player_choices.size()
+	select_choice(str(player_choices[idx].get("type", "tactical")))
 
 # ── Player action ──────────────────────────────────────────────────
 func select_choice(choice_type: String) -> void:
@@ -102,41 +102,42 @@ func select_choice(choice_type: String) -> void:
 	_set_phase(Phase.REVEAL)
 
 func _pick_opponent_choice() -> String:
-	var opts := ["offensive", "tactical", "defensive"]
-	return opts[randi() % opts.size()]
+	var opts: Array = ["offensive", "tactical", "defensive"]
+	return str(opts[randi() % opts.size()])
 
 # ── Resolution ────────────────────────────────────────────────────
 func resolve_combat() -> void:
 	if current_phase != Phase.REVEAL: return
 
-	var engine := get_node("/root/CombatEngine")
+	player_units   = CombatEngine.apply_choice(player_units,   player_selected,   true)
+	opponent_units = CombatEngine.apply_choice(opponent_units, opponent_selected, false)
 
-	player_units   = engine.apply_choice(player_units,   player_selected,   true)
-	opponent_units = engine.apply_choice(opponent_units, opponent_selected, false)
-
-	var result := engine.resolve(
+	var result: Dictionary = CombatEngine.resolve(
 		player_units, opponent_units,
 		player_moral, opponent_moral,
 		player_selected, opponent_selected
 	)
 
-	# Apply casualties
-	for uid in result.p_casualties:
-		for u in player_units:
-			if u.id == uid: u.alive = false
-	for uid in result.o_casualties:
-		for u in opponent_units:
-			if u.id == uid: u.alive = false
+	for uid: String in result.get("p_casualties", []):
+		for u: Dictionary in player_units:
+			if str(u.get("id", "")) == uid: u["alive"] = false
+	for uid: String in result.get("o_casualties", []):
+		for u: Dictionary in opponent_units:
+			if str(u.get("id", "")) == uid: u["alive"] = false
 
-	# Update moral
-	player_moral   = clampf(player_moral   + result.p_delta, 0.0, 100.0)
-	opponent_moral = clampf(opponent_moral + result.o_delta, 0.0, 100.0)
+	player_moral   = clampf(player_moral   + float(result.get("p_delta", 0)), 0.0, 100.0)
+	opponent_moral = clampf(opponent_moral + float(result.get("o_delta", 0)), 0.0, 100.0)
 
 	last_result = result
 
-	# Check game over (leader death)
-	var p_leader_dead := player_units.any(func(u): return u.type == 0 and not u.alive)
-	var o_leader_dead := opponent_units.any(func(u): return u.type == 0 and not u.alive)
+	var p_leader_dead: bool = false
+	for u: Dictionary in player_units:
+		if int(u.get("type", -1)) == GameConstants.UnitType.LEADER and not bool(u.get("alive", true)):
+			p_leader_dead = true
+	var o_leader_dead: bool = false
+	for u: Dictionary in opponent_units:
+		if int(u.get("type", -1)) == GameConstants.UnitType.LEADER and not bool(u.get("alive", true)):
+			o_leader_dead = true
 
 	if p_leader_dead or o_leader_dead:
 		is_game_over = true
@@ -171,5 +172,5 @@ func restart() -> void:
 
 func _set_phase(p: Phase) -> void:
 	current_phase = p
-	var names := ["decision", "reveal", "combat"]
+	var names: Array = ["decision", "reveal", "combat"]
 	phase_changed.emit(names[p])

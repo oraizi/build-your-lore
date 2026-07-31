@@ -23,7 +23,7 @@ export default function RevealScreen({ playerChoice, opponentChoice, playerName,
           <div className="reveal-label">{opponentChoice?.label}</div>
         </div>
       </div>
-      <button className="btn-action" onClick={onContinue}>Résoudre le combat →</button>
+      <p className="reveal-auto">Résolution dans quelques instants…</p>
     </div>
   );
 }
