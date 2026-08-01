@@ -1,33 +1,49 @@
 extends CanvasLayer
 
-var _turn_label:   Label
-var _timer_label:  Label
-var _p_moral_bar:  ProgressBar
-var _o_moral_bar:  ProgressBar
-var _p_label:      Label
-var _o_label:      Label
+# ── UI refs ────────────────────────────────────────────────────────
+var _turn_label:      Label
+var _timer_label:     Label
+var _p_moral_bar:     ProgressBar
+var _o_moral_bar:     ProgressBar
+var _p_label:         Label
+var _o_label:         Label
+var _profile_label:   Label
+
+var _onboarding_panel: Control
+var _dilemma_idx:      int = 0
+
 var _choice_panel:   Control
+var _flavor_label:   Label
 var _opponent_panel: Control
 var _reveal_panel:   Control
-var _reveal_text:  Label
-var _combat_panel: Control
-var _log_label:    Label
-var _next_btn:     Button
-var _restart_btn:  Button
+var _reveal_text:    Label
+var _combat_panel:   Control
+var _log_label:      Label
+var _next_btn:       Button
+var _restart_btn:    Button
 
 func _ready() -> void:
 	_build_top_bar()
+	_build_onboarding_panel()
 	_build_choice_panel()
 	_build_opponent_panel()
 	_build_reveal_panel()
 	_build_combat_panel()
+
 	GameManager.phase_changed.connect(_on_phase_changed)
 	GameManager.turn_ended.connect(_on_turn_ended)
 	GameManager.game_over.connect(_on_game_over)
 	GameManager.opponent_choice_needed.connect(_on_opponent_choice_needed)
-	_on_phase_changed("decision")
+	PersonalitySystem.onboarding_complete.connect(_on_onboarding_complete)
+
+	if PersonalitySystem.onboarding_done:
+		_on_phase_changed("decision")
+	else:
+		_show_only(_onboarding_panel)
+		_advance_dilemma()
 
 func _process(_delta: float) -> void:
+	if not PersonalitySystem.onboarding_done: return
 	_p_moral_bar.value = GameManager.player_moral
 	_o_moral_bar.value = GameManager.opponent_moral
 	_p_label.text = "LÉZARDS  %.0f%%" % GameManager.player_moral
@@ -54,7 +70,7 @@ func _build_top_bar() -> void:
 
 	var p_vb: VBoxContainer = VBoxContainer.new()
 	p_vb.alignment = BoxContainer.ALIGNMENT_CENTER
-	p_vb.custom_minimum_size = Vector2(300.0, 0.0)
+	p_vb.custom_minimum_size = Vector2(280.0, 0.0)
 	hbox.add_child(p_vb)
 
 	_p_label = Label.new()
@@ -68,7 +84,7 @@ func _build_top_bar() -> void:
 
 	var center: VBoxContainer = VBoxContainer.new()
 	center.alignment = BoxContainer.ALIGNMENT_CENTER
-	center.custom_minimum_size = Vector2(130.0, 0.0)
+	center.custom_minimum_size = Vector2(160.0, 0.0)
 	hbox.add_child(center)
 
 	_turn_label = Label.new()
@@ -85,9 +101,16 @@ func _build_top_bar() -> void:
 	_timer_label.add_theme_color_override("font_color", Color(1.0, 0.85, 0.2))
 	center.add_child(_timer_label)
 
+	_profile_label = Label.new()
+	_profile_label.text = ""
+	_profile_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_profile_label.add_theme_font_size_override("font_size", 10)
+	_profile_label.add_theme_color_override("font_color", Color(0.5, 0.5, 0.6))
+	center.add_child(_profile_label)
+
 	var o_vb: VBoxContainer = VBoxContainer.new()
 	o_vb.alignment = BoxContainer.ALIGNMENT_CENTER
-	o_vb.custom_minimum_size = Vector2(300.0, 0.0)
+	o_vb.custom_minimum_size = Vector2(280.0, 0.0)
 	hbox.add_child(o_vb)
 
 	_o_label = Label.new()
@@ -100,29 +123,68 @@ func _build_top_bar() -> void:
 	_o_moral_bar = _make_bar(Color(0.96, 0.62, 0.04), 80.0, true)
 	o_vb.add_child(_o_moral_bar)
 
-func _make_bar(col: Color, val: float, rtl: bool) -> ProgressBar:
-	var pb: ProgressBar = ProgressBar.new()
-	pb.max_value = 100.0
-	pb.value = val
-	pb.show_percentage = false
-	pb.custom_minimum_size = Vector2(300.0, 14.0)
-	if rtl:
-		pb.fill_mode = ProgressBar.FILL_END_TO_BEGIN
-	var fill: StyleBoxFlat = StyleBoxFlat.new()
-	fill.bg_color = col
-	fill.corner_radius_top_left    = 4
-	fill.corner_radius_top_right   = 4
-	fill.corner_radius_bottom_left = 4
-	fill.corner_radius_bottom_right = 4
-	pb.add_theme_stylebox_override("fill", fill)
-	var bg2: StyleBoxFlat = StyleBoxFlat.new()
-	bg2.bg_color = Color(0.1, 0.1, 0.15)
-	bg2.corner_radius_top_left    = 4
-	bg2.corner_radius_top_right   = 4
-	bg2.corner_radius_bottom_left = 4
-	bg2.corner_radius_bottom_right = 4
-	pb.add_theme_stylebox_override("background", bg2)
-	return pb
+# ── Onboarding panel ───────────────────────────────────────────────
+func _build_onboarding_panel() -> void:
+	_onboarding_panel = _make_bottom_panel(0.52)
+	_onboarding_panel.visible = false
+
+func _advance_dilemma() -> void:
+	# Clear previous children
+	for c: Node in _onboarding_panel.get_children():
+		c.queue_free()
+
+	var d: Dictionary = PersonalitySystem.DILEMMAS[_dilemma_idx]
+
+	var vb: VBoxContainer = VBoxContainer.new()
+	vb.alignment = BoxContainer.ALIGNMENT_CENTER
+	_onboarding_panel.add_child(vb)
+
+	var step: Label = Label.new()
+	step.text = "Situation %d / %d" % [_dilemma_idx + 1, PersonalitySystem.DILEMMAS.size()]
+	step.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	step.add_theme_font_size_override("font_size", 11)
+	step.add_theme_color_override("font_color", Color(0.45, 0.45, 0.55))
+	vb.add_child(step)
+
+	var sit: Label = Label.new()
+	sit.text = str(d.get("situation", ""))
+	sit.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	sit.add_theme_font_size_override("font_size", 14)
+	sit.add_theme_color_override("font_color", Color(0.90, 0.88, 0.85))
+	sit.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	sit.custom_minimum_size = Vector2(560.0, 0.0)
+	vb.add_child(sit)
+
+	var choices: Array = d.get("choices", [])
+	for i: int in range(choices.size()):
+		var c: Dictionary = choices[i]
+		var btn: Button = Button.new()
+		btn.text = str(c.get("label", ""))
+		btn.custom_minimum_size = Vector2(540.0, 44.0)
+		btn.add_theme_font_size_override("font_size", 13)
+		var col: Color = [
+			Color(0.55, 0.15, 0.10),
+			Color(0.12, 0.35, 0.58),
+			Color(0.30, 0.25, 0.10),
+		][i]
+		_style_btn(btn, col * 0.65, col * 1.0)
+		var delta: Dictionary = c.get("delta", {})
+		btn.pressed.connect(func(): _on_dilemma_choice(delta))
+		vb.add_child(btn)
+
+func _on_dilemma_choice(delta: Dictionary) -> void:
+	PersonalitySystem.apply_delta(delta)
+	_dilemma_idx += 1
+	if _dilemma_idx >= PersonalitySystem.DILEMMAS.size():
+		PersonalitySystem.onboarding_done = true
+		PersonalitySystem.onboarding_complete.emit(PersonalitySystem.leader_name)
+	else:
+		_advance_dilemma()
+
+func _on_onboarding_complete(_lname: String) -> void:
+	_onboarding_panel.visible = false
+	_profile_label.text = PersonalitySystem.get_dominant().to_upper()
+	_on_phase_changed("decision")
 
 # ── Choice panel ───────────────────────────────────────────────────
 func _build_choice_panel() -> void:
@@ -148,12 +210,23 @@ func _build_choice_panel() -> void:
 	_add_choice_btn(hb, "⚡  Tactique",   "tactical",  Color(0.18, 0.42, 0.82))
 	_add_choice_btn(hb, "🛡  Défensive",  "defensive", Color(0.14, 0.62, 0.26))
 
+	_flavor_label = Label.new()
+	_flavor_label.text = ""
+	_flavor_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_flavor_label.add_theme_font_size_override("font_size", 11)
+	_flavor_label.add_theme_color_override("font_color", Color(0.55, 0.55, 0.65))
+	_flavor_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_flavor_label.custom_minimum_size = Vector2(480.0, 0.0)
+	vb.add_child(_flavor_label)
+
 func _add_choice_btn(parent: HBoxContainer, txt: String, choice: String, col: Color) -> void:
 	var btn: Button = Button.new()
 	btn.text = txt
 	btn.custom_minimum_size = Vector2(158.0, 52.0)
 	btn.add_theme_font_size_override("font_size", 15)
 	_style_btn(btn, col * 0.55, col * 0.88)
+	btn.mouse_entered.connect(func(): _flavor_label.text = PersonalitySystem.flavor_order(choice))
+	btn.mouse_exited.connect(func(): _flavor_label.text = "")
 	btn.pressed.connect(func(): GameManager.select_choice(choice))
 	parent.add_child(btn)
 
@@ -193,7 +266,7 @@ func _add_opp_btn(parent: HBoxContainer, txt: String, choice: String, col: Color
 
 # ── Reveal panel ───────────────────────────────────────────────────
 func _build_reveal_panel() -> void:
-	_reveal_panel = _make_bottom_panel(0.82)
+	_reveal_panel = _make_bottom_panel(0.80)
 	_reveal_panel.visible = false
 
 	var vb: VBoxContainer = VBoxContainer.new()
@@ -203,8 +276,10 @@ func _build_reveal_panel() -> void:
 	_reveal_text = Label.new()
 	_reveal_text.text = ""
 	_reveal_text.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	_reveal_text.add_theme_font_size_override("font_size", 22)
+	_reveal_text.add_theme_font_size_override("font_size", 16)
 	_reveal_text.add_theme_color_override("font_color", Color(0.92, 0.92, 0.96))
+	_reveal_text.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_reveal_text.custom_minimum_size = Vector2(520.0, 0.0)
 	vb.add_child(_reveal_text)
 
 	var sub: Label = Label.new()
@@ -261,10 +336,6 @@ func _make_bottom_panel(top_frac: float) -> PanelContainer:
 	pc.anchor_top    = top_frac
 	pc.anchor_right  = 1.0
 	pc.anchor_bottom = 1.0
-	pc.offset_left   = 0.0
-	pc.offset_top    = 0.0
-	pc.offset_right  = 0.0
-	pc.offset_bottom = 0.0
 	var s: StyleBoxFlat = StyleBoxFlat.new()
 	s.bg_color = Color(0.04, 0.04, 0.10, 0.93)
 	s.corner_radius_top_left  = 14
@@ -272,6 +343,30 @@ func _make_bottom_panel(top_frac: float) -> PanelContainer:
 	pc.add_theme_stylebox_override("panel", s)
 	add_child(pc)
 	return pc
+
+func _make_bar(col: Color, val: float, rtl: bool) -> ProgressBar:
+	var pb: ProgressBar = ProgressBar.new()
+	pb.max_value = 100.0
+	pb.value = val
+	pb.show_percentage = false
+	pb.custom_minimum_size = Vector2(280.0, 14.0)
+	if rtl:
+		pb.fill_mode = ProgressBar.FILL_END_TO_BEGIN
+	var fill: StyleBoxFlat = StyleBoxFlat.new()
+	fill.bg_color = col
+	fill.corner_radius_top_left    = 4
+	fill.corner_radius_top_right   = 4
+	fill.corner_radius_bottom_left = 4
+	fill.corner_radius_bottom_right = 4
+	pb.add_theme_stylebox_override("fill", fill)
+	var bg2: StyleBoxFlat = StyleBoxFlat.new()
+	bg2.bg_color = Color(0.1, 0.1, 0.15)
+	bg2.corner_radius_top_left    = 4
+	bg2.corner_radius_top_right   = 4
+	bg2.corner_radius_bottom_left = 4
+	bg2.corner_radius_bottom_right = 4
+	pb.add_theme_stylebox_override("background", bg2)
+	return pb
 
 func _style_btn(btn: Button, normal_col: Color, hover_col: Color) -> void:
 	for pair: Array in [[normal_col, "normal"], [hover_col, "hover"]]:
@@ -283,9 +378,24 @@ func _style_btn(btn: Button, normal_col: Color, hover_col: Color) -> void:
 		s.corner_radius_bottom_right = 8
 		btn.add_theme_stylebox_override(pair[1] as String, s)
 
+func _show_only(panel: Control) -> void:
+	for p: Control in [_onboarding_panel, _choice_panel, _opponent_panel,
+					   _reveal_panel, _combat_panel]:
+		if p != null:
+			p.visible = (p == panel)
+
 # ── Callbacks ──────────────────────────────────────────────────────
 func _on_next_pressed()    -> void: GameManager.next_turn()
-func _on_restart_pressed() -> void: GameManager.restart()
+func _on_restart_pressed() -> void:
+	PersonalitySystem.onboarding_done = false
+	PersonalitySystem.onboarding_complete.disconnect(_on_onboarding_complete)
+	PersonalitySystem.onboarding_complete.connect(_on_onboarding_complete)
+	for key: String in PersonalitySystem.traits:
+		PersonalitySystem.traits[key] = 25.0
+	_dilemma_idx = 0
+	GameManager.restart()
+	_show_only(_onboarding_panel)
+	_advance_dilemma()
 
 func _on_opponent_choice_needed() -> void:
 	_choice_panel.visible   = false
@@ -299,21 +409,22 @@ func _on_phase_changed(phase: String) -> void:
 	_reveal_panel.visible   = phase == "reveal"
 	_combat_panel.visible   = phase == "combat"
 	_timer_label.visible    = phase == "decision"
+	_flavor_label.text      = "" if phase != "decision" else _flavor_label.text
 
 	if phase == "reveal":
-		var p: String = _choice_name(GameManager.player_selected)
-		var o: String = _choice_name(GameManager.opponent_selected)
-		_reveal_text.text = "Toi : %s          Adversaire : %s" % [p, o]
+		var p_flavor: String = PersonalitySystem.flavor_order(GameManager.player_selected)
+		var o: String        = _choice_name(GameManager.opponent_selected)
+		_reveal_text.text    = "\"%s\"\n\nAdversaire : %s" % [p_flavor, o]
 
 	if phase == "decision":
 		_next_btn.visible    = true
 		_restart_btn.visible = false
 
 func _on_turn_ended(result: Dictionary) -> void:
-	var lines: Array     = result.get("log", [])
-	var p_delta: int     = int(result.get("p_delta", 0))
-	var o_delta: int     = int(result.get("o_delta", 0))
-	var joined: String   = "\n".join(PackedStringArray(lines))
+	var lines: Array   = result.get("log", [])
+	var p_delta: int   = int(result.get("p_delta", 0))
+	var o_delta: int   = int(result.get("o_delta", 0))
+	var joined: String = "\n".join(PackedStringArray(lines))
 	_log_label.text = joined + "\n\nMoral  %s%d    Adversaire  %s%d" % [
 		"+" if p_delta >= 0 else "", p_delta,
 		"+" if o_delta >= 0 else "", o_delta
@@ -323,9 +434,12 @@ func _on_game_over(w: String) -> void:
 	_combat_panel.visible = true
 	_choice_panel.visible = false
 	_reveal_panel.visible = false
-	_log_label.text       = "VICTOIRE !" if w == "player" else "DÉFAITE…"
-	_next_btn.visible     = false
-	_restart_btn.visible  = true
+	if w == "player":
+		_log_label.text = "VICTOIRE !\n\n%s" % PersonalitySystem.get_profile_description()
+	else:
+		_log_label.text = "DÉFAITE…\n\n%s" % PersonalitySystem.get_profile_description()
+	_next_btn.visible    = false
+	_restart_btn.visible = true
 
 func _choice_name(c: String) -> String:
 	match c:
