@@ -31,10 +31,9 @@ func _setup_lighting() -> void:
 	add_child(env_node)
 
 func _setup_camera() -> void:
-	# Portrait 10×14 — caméra basse + angle aplati + FOV serré pour remplir l'écran
-	camera.position         = Vector3(9.0, 14.0, 36.0)
-	camera.rotation_degrees = Vector3(-30.0, 0.0, 0.0)
-	camera.fov              = 58.0
+	# Portrait: 10×14 board (cols 0-9, rows 0-13) center at x=9, z=13
+	camera.position         = Vector3(9.0, 26.0, 40.0)
+	camera.rotation_degrees = Vector3(-44.0, 0.0, 0.0)
 
 # ── Grid ───────────────────────────────────────────────────────────
 func _build_grid() -> void:
