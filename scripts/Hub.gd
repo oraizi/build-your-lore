@@ -35,7 +35,7 @@ const PARADE_FORMATION: Array = [
 
 func _ready() -> void:
 	if not GameData.has_save():
-		get_tree().change_scene_to_file("res://scenes/Onboarding.tscn")
+		get_tree().change_scene_to_file.call_deferred("res://scenes/Onboarding.tscn")
 		return
 	GameData.load_save()
 
@@ -139,9 +139,8 @@ func _spawn_army() -> void:
 		mi.material_override = mat
 		root.add_child(mi)
 
-		# Zone cliquable
+		# Zone cliquable (input_ray_pickable = true par défaut)
 		var area       := Area3D.new()
-		area.input_pickable = true
 		var col_shape  := CollisionShape3D.new()
 		var sphere     := SphereShape3D.new()
 		sphere.radius  = 0.75

@@ -1,6 +1,5 @@
 extends Node
 
-signal onboarding_complete(leader_name: String)
 
 var leader_name: String = "Commandant"
 var onboarding_done: bool = false

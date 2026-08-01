@@ -65,20 +65,20 @@ func resolve(p_units: Array, o_units: Array,
 	o_delta -= o_casualties.size() * 4
 
 	var winner_name: String = "LÉZARDS" if player_wins else "EGYPT"
-	var log: Array = [
+	var entries: Array = [
 		"%s l'emporte (écart moral : %d%%)" % [winner_name, int(abs_diff)],
 	]
 	if p_casualties.size() > 0:
-		log.append("Lézards : %d unité(s) hors combat." % p_casualties.size())
+		entries.append("Lézards : %d unité(s) hors combat." % p_casualties.size())
 	if o_casualties.size() > 0:
-		log.append("Egypt : %d unité(s) hors combat." % o_casualties.size())
+		entries.append("Egypt : %d unité(s) hors combat." % o_casualties.size())
 
 	return {
 		"p_delta":      p_delta,
 		"o_delta":      o_delta,
 		"p_casualties": p_casualties,
 		"o_casualties": o_casualties,
-		"log":          log,
+		"log":          entries,
 	}
 
 func _pick_casualties(units: Array, count: int) -> Array:
