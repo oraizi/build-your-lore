@@ -1,6 +1,8 @@
 extends CanvasLayer
 
 func _ready() -> void:
+	# Récompense immédiate dès l'arrivée sur cet écran
+	GameData.add_battle_reward(GameManager.winner == "player")
 	_build_ui()
 
 func _build_ui() -> void:
@@ -11,7 +13,7 @@ func _build_ui() -> void:
 	add_child(bg)
 
 	var vb: VBoxContainer = VBoxContainer.new()
-	vb.alignment = BoxContainer.ALIGNMENT_CENTER
+	vb.alignment     = BoxContainer.ALIGNMENT_CENTER
 	vb.anchor_left   = 0.0
 	vb.anchor_top    = 0.0
 	vb.anchor_right  = 1.0
@@ -21,6 +23,7 @@ func _build_ui() -> void:
 
 	var is_victory: bool = GameManager.winner == "player"
 
+	# Résultat principal
 	var result_lbl: Label = Label.new()
 	result_lbl.text = "VICTOIRE !" if is_victory else "DÉFAITE…"
 	result_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
@@ -29,13 +32,27 @@ func _build_ui() -> void:
 		Color(0.90, 0.80, 0.20) if is_victory else Color(0.65, 0.18, 0.14))
 	vb.add_child(result_lbl)
 
+	# Récompenses obtenues
+	var reward_lbl: Label = Label.new()
+	if is_victory:
+		reward_lbl.text = "+50 💰  +10 ⭐"
+	else:
+		reward_lbl.text = "+10 💰  +2 ⭐"
+	reward_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	reward_lbl.add_theme_font_size_override("font_size", 18)
+	reward_lbl.add_theme_color_override("font_color",
+		Color(0.96, 0.82, 0.22) if is_victory else Color(0.60, 0.60, 0.72))
+	vb.add_child(reward_lbl)
+
+	# Trait dominant
 	var dom_lbl: Label = Label.new()
 	dom_lbl.text = PersonalitySystem.get_dominant().to_upper()
 	dom_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	dom_lbl.add_theme_font_size_override("font_size", 14)
-	dom_lbl.add_theme_color_override("font_color", Color(0.45, 0.45, 0.55))
+	dom_lbl.add_theme_color_override("font_color", Color(0.45, 0.45, 0.56))
 	vb.add_child(dom_lbl)
 
+	# Profil
 	var profile_lbl: Label = Label.new()
 	profile_lbl.text = PersonalitySystem.get_profile_description()
 	profile_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
@@ -49,6 +66,7 @@ func _build_ui() -> void:
 	spacer.custom_minimum_size = Vector2(0, 24)
 	vb.add_child(spacer)
 
+	# Boutons
 	var hb: HBoxContainer = HBoxContainer.new()
 	hb.alignment = BoxContainer.ALIGNMENT_CENTER
 	hb.add_theme_constant_override("separation", 20)
@@ -62,21 +80,22 @@ func _build_ui() -> void:
 	btn_replay.pressed.connect(_on_replay)
 	hb.add_child(btn_replay)
 
-	var btn_menu: Button = Button.new()
-	btn_menu.text = "Menu principal"
-	btn_menu.custom_minimum_size = Vector2(200.0, 52.0)
-	btn_menu.add_theme_font_size_override("font_size", 16)
-	_style_btn(btn_menu, Color(0.18, 0.14, 0.08), Color(0.38, 0.30, 0.10))
-	btn_menu.pressed.connect(_on_menu)
-	hb.add_child(btn_menu)
+	var btn_hub: Button = Button.new()
+	btn_hub.text = "Retour au Hub"
+	btn_hub.custom_minimum_size = Vector2(200.0, 52.0)
+	btn_hub.add_theme_font_size_override("font_size", 16)
+	_style_btn(btn_hub, Color(0.18, 0.14, 0.08), Color(0.38, 0.30, 0.10))
+	btn_hub.pressed.connect(_on_hub)
+	hb.add_child(btn_hub)
 
 func _on_replay() -> void:
+	GameManager.player_faction   = GameData.faction
+	GameManager.opponent_faction = "egypt" if GameData.faction == "lizards" else "lizards"
 	GameManager.restart()
-	get_tree().change_scene_to_file("res://scenes/Onboarding.tscn")
+	get_tree().change_scene_to_file("res://scenes/Battle.tscn")
 
-func _on_menu() -> void:
-	GameManager.restart()
-	get_tree().change_scene_to_file("res://scenes/MainMenu.tscn")
+func _on_hub() -> void:
+	get_tree().change_scene_to_file("res://scenes/Hub.tscn")
 
 func _style_btn(btn: Button, normal_col: Color, hover_col: Color) -> void:
 	for pair: Array in [[normal_col, "normal"], [hover_col, "hover"]]:
