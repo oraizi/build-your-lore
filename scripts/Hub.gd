@@ -189,17 +189,15 @@ func _spawn_army() -> void:
 		cshape.shape  = sphere
 		area.add_child(cshape)
 		area.position = mi.position
-		area.input_event.connect(
-			func(_c: Camera3D, ev: InputEvent, _p: Vector3, _n: Vector3, _i: int, t: int) -> void:
-				var pressed: bool = false
-				if ev is InputEventMouseButton:
-					pressed = (ev as InputEventMouseButton).pressed
-				elif ev is InputEventScreenTouch:
-					pressed = (ev as InputEventScreenTouch).pressed
-				if pressed:
-					_on_unit_clicked(t)
-			.bind(unit_type)
-		)
+		var on_ev := func(_c: Camera3D, ev: InputEvent, _p: Vector3, _n: Vector3, _i: int, t: int) -> void:
+			var pressed: bool = false
+			if ev is InputEventMouseButton:
+				pressed = (ev as InputEventMouseButton).pressed
+			elif ev is InputEventScreenTouch:
+				pressed = (ev as InputEventScreenTouch).pressed
+			if pressed:
+				_on_unit_clicked(t)
+		area.input_event.connect(on_ev.bind(unit_type))
 		root.add_child(area)
 		add_child(root)
 
