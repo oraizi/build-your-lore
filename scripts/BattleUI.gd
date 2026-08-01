@@ -61,7 +61,7 @@ func _build_top_bar() -> void:
 
 	var p_vb: VBoxContainer = VBoxContainer.new()
 	p_vb.alignment = BoxContainer.ALIGNMENT_CENTER
-	p_vb.custom_minimum_size = Vector2(280.0, 0.0)
+	p_vb.custom_minimum_size = Vector2(200.0, 0.0)
 	hbox.add_child(p_vb)
 
 	_p_label = Label.new()
@@ -75,7 +75,7 @@ func _build_top_bar() -> void:
 
 	var center: VBoxContainer = VBoxContainer.new()
 	center.alignment = BoxContainer.ALIGNMENT_CENTER
-	center.custom_minimum_size = Vector2(160.0, 0.0)
+	center.custom_minimum_size = Vector2(100.0, 0.0)
 	hbox.add_child(center)
 
 	_turn_label = Label.new()
@@ -101,7 +101,7 @@ func _build_top_bar() -> void:
 
 	var o_vb: VBoxContainer = VBoxContainer.new()
 	o_vb.alignment = BoxContainer.ALIGNMENT_CENTER
-	o_vb.custom_minimum_size = Vector2(280.0, 0.0)
+	o_vb.custom_minimum_size = Vector2(200.0, 0.0)
 	hbox.add_child(o_vb)
 
 	_o_label = Label.new()
@@ -271,7 +271,7 @@ func _make_bar(col: Color, val: float, rtl: bool) -> ProgressBar:
 	pb.max_value = 100.0
 	pb.value = val
 	pb.show_percentage = false
-	pb.custom_minimum_size = Vector2(280.0, 14.0)
+	pb.custom_minimum_size = Vector2(200.0, 14.0)
 	if rtl:
 		pb.fill_mode = ProgressBar.FILL_END_TO_BEGIN
 	var fill: StyleBoxFlat = StyleBoxFlat.new()

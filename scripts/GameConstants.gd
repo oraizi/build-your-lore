@@ -4,7 +4,7 @@ extends RefCounted
 enum UnitType    { LEADER = 0, TANK = 1, ARCHER = 2, HEALER = 3, PAWN = 4 }
 enum TerrainType { PLAIN  = 0, FOREST = 1, MOUNTAIN = 2, RIVER = 3 }
 
-const GRID_COLS: int   = 16
+const GRID_COLS: int   = 10
 const GRID_ROWS: int   = 14
 const CELL_SIZE: float = 2.0
 
@@ -15,23 +15,23 @@ const TERRAIN_BONUS: Dictionary = {
 	3: -0.1,  # RIVER
 }
 
-# [col, row, terrain_type]
+# [col, row, terrain_type]  — board is 10 cols (0-9) × 14 rows (0-13)
 const TERRAIN_MAP: Array = [
-	# Forests — four corner clusters + center scatter
-	[1,2,1],[2,3,1],[3,2,1],
-	[12,2,1],[13,3,1],[14,2,1],
-	[1,11,1],[2,10,1],[3,11,1],
-	[12,11,1],[13,10,1],[14,11,1],
-	[7,5,1],[8,6,1],[9,5,1],
-	[6,8,1],[9,8,1],
-	# Mountains — two diagonal ridges
-	[4,4,2],[5,5,2],[6,4,2],
-	[10,4,2],[11,5,2],[10,5,2],
-	[4,9,2],[5,8,2],[6,9,2],
-	[10,9,2],[11,8,2],[10,8,2],
-	# River — broken horizontal band across mid-board
-	[2,6,3],[3,6,3],[4,6,3],[5,7,3],[6,7,3],[7,7,3],
-	[9,6,3],[10,6,3],[11,6,3],[12,7,3],[13,7,3],
+	# Forests — four corners
+	[0,1,1],[1,2,1],
+	[8,1,1],[9,2,1],
+	[0,11,1],[1,10,1],
+	[8,11,1],[9,10,1],
+	# Forests — center cluster
+	[4,5,1],[5,6,1],[6,5,1],
+	# Mountains — two ridge pairs (upper + lower neutral zone)
+	[2,4,2],[3,4,2],[2,5,2],
+	[6,4,2],[7,4,2],[7,5,2],
+	[2,8,2],[3,9,2],[3,8,2],
+	[6,8,2],[7,9,2],[7,8,2],
+	# River — mid-board band with gap at col 5
+	[1,6,3],[2,7,3],[3,7,3],[4,6,3],
+	[6,7,3],[7,6,3],[8,7,3],
 ]
 
 const FACTION_COLORS: Dictionary = {
