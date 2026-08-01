@@ -101,10 +101,21 @@ func _generate_choices() -> void:
 	]
 
 func _auto_select() -> void:
-	var idx: int = randi() % player_choices.size()
-	player_selected = str(player_choices[idx].get("type", "tactical"))
-	var opts: Array = ["offensive", "tactical", "defensive"]
-	select_opponent_choice(str(opts[randi() % opts.size()]))
+	player_selected = _weighted_choice(PersonalitySystem.get_auto_weights())
+	# L'adversaire (Egypt) a ses propres biais fixes
+	select_opponent_choice(_weighted_choice({"offensive": 40, "tactical": 35, "defensive": 25}))
+
+func _weighted_choice(weights: Dictionary) -> String:
+	var total: int = 0
+	for v: Variant in weights.values():
+		total += int(v)
+	var r: int = randi() % maxi(total, 1)
+	var cumulative: int = 0
+	for key: String in weights:
+		cumulative += int(weights[key])
+		if r < cumulative:
+			return key
+	return "tactical"
 
 # ── Player action ──────────────────────────────────────────────────
 func select_choice(choice_type: String) -> void:

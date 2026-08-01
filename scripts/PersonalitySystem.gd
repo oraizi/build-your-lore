@@ -50,6 +50,46 @@ const DILEMMAS: Array = [
 	},
 ]
 
+# ── Labels des boutons de choix selon la personnalité ─────────────
+const CHOICE_LABELS: Dictionary = {
+	"impitoyable": {
+		"offensive": "⚔  Écrasez-les",
+		"tactical":  "⚡  Tenez coûte que coûte",
+		"defensive": "🛡  Sacrifice l'avant-garde",
+	},
+	"arrogant": {
+		"offensive": "⚔  Montrez leur puissance",
+		"tactical":  "⚡  Qu'ils viennent à nous",
+		"defensive": "🛡  Retraite calculée",
+	},
+	"honorable": {
+		"offensive": "⚔  Charge noble",
+		"tactical":  "⚡  Tenir la ligne",
+		"defensive": "🛡  Couvrir les flancs",
+	},
+	"humble": {
+		"offensive": "⚔  Progresser avec soin",
+		"tactical":  "⚡  Observer et s'adapter",
+		"defensive": "🛡  Resserrer les rangs",
+	},
+}
+
+func get_choice_labels() -> Dictionary:
+	var dom: String = get_dominant()
+	if CHOICE_LABELS.has(dom):
+		return CHOICE_LABELS[dom]
+	return {"offensive": "⚔  Offensive", "tactical": "⚡  Tactique", "defensive": "🛡  Défensive"}
+
+# ── Poids pour l'auto-sélection ────────────────────────────────────
+func get_auto_weights() -> Dictionary:
+	var dom: String = get_dominant()
+	match dom:
+		"impitoyable": return {"offensive": 65, "tactical": 25, "defensive": 10}
+		"arrogant":    return {"offensive": 55, "tactical": 35, "defensive": 10}
+		"honorable":   return {"offensive": 25, "tactical": 45, "defensive": 30}
+		"humble":      return {"offensive": 15, "tactical": 50, "defensive": 35}
+	return {"offensive": 33, "tactical": 34, "defensive": 33}
+
 # ── Trait dominant ─────────────────────────────────────────────────
 func get_dominant() -> String:
 	var best: String = "humble"

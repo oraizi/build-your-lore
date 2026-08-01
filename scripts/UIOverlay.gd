@@ -14,6 +14,7 @@ var _dilemma_idx:      int = 0
 
 var _choice_panel:   Control
 var _flavor_label:   Label
+var _choice_btn_refs: Array = []   # [[Button, "choice_type"], ...]
 var _opponent_panel: Control
 var _reveal_panel:   Control
 var _reveal_text:    Label
@@ -184,6 +185,7 @@ func _on_dilemma_choice(delta: Dictionary) -> void:
 func _on_onboarding_complete(_lname: String) -> void:
 	_onboarding_panel.visible = false
 	_profile_label.text = PersonalitySystem.get_dominant().to_upper()
+	_refresh_choice_labels()
 	_on_phase_changed("decision")
 
 # ── Choice panel ───────────────────────────────────────────────────
@@ -206,9 +208,9 @@ func _build_choice_panel() -> void:
 	hb.add_theme_constant_override("separation", 18)
 	vb.add_child(hb)
 
-	_add_choice_btn(hb, "⚔  Offensive",  "offensive", Color(0.80, 0.18, 0.16))
-	_add_choice_btn(hb, "⚡  Tactique",   "tactical",  Color(0.18, 0.42, 0.82))
-	_add_choice_btn(hb, "🛡  Défensive",  "defensive", Color(0.14, 0.62, 0.26))
+	_add_choice_btn(hb, "offensive", Color(0.80, 0.18, 0.16))
+	_add_choice_btn(hb, "tactical",  Color(0.18, 0.42, 0.82))
+	_add_choice_btn(hb, "defensive", Color(0.14, 0.62, 0.26))
 
 	_flavor_label = Label.new()
 	_flavor_label.text = ""
@@ -219,16 +221,24 @@ func _build_choice_panel() -> void:
 	_flavor_label.custom_minimum_size = Vector2(480.0, 0.0)
 	vb.add_child(_flavor_label)
 
-func _add_choice_btn(parent: HBoxContainer, txt: String, choice: String, col: Color) -> void:
+func _add_choice_btn(parent: HBoxContainer, choice: String, col: Color) -> void:
 	var btn: Button = Button.new()
-	btn.text = txt
-	btn.custom_minimum_size = Vector2(158.0, 52.0)
-	btn.add_theme_font_size_override("font_size", 15)
+	btn.text = choice   # placeholder, mis à jour après onboarding
+	btn.custom_minimum_size = Vector2(168.0, 52.0)
+	btn.add_theme_font_size_override("font_size", 14)
 	_style_btn(btn, col * 0.55, col * 0.88)
 	btn.mouse_entered.connect(func(): _flavor_label.text = PersonalitySystem.flavor_order(choice))
 	btn.mouse_exited.connect(func(): _flavor_label.text = "")
 	btn.pressed.connect(func(): GameManager.select_choice(choice))
 	parent.add_child(btn)
+	_choice_btn_refs.append([btn, choice])
+
+func _refresh_choice_labels() -> void:
+	var labels: Dictionary = PersonalitySystem.get_choice_labels()
+	for pair: Array in _choice_btn_refs:
+		var btn: Button  = pair[0]
+		var key: String  = pair[1]
+		btn.text = str(labels.get(key, key))
 
 # ── Opponent choice panel ──────────────────────────────────────────
 func _build_opponent_panel() -> void:
