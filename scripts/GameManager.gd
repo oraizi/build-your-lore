@@ -1,7 +1,7 @@
 extends Node
 
 signal phase_changed(phase: String)
-signal turn_ended(result: Dictionary[String, Variant])
+signal turn_ended(result: Dictionary)
 signal game_over(winner: String)
 signal opponent_choice_needed()
 
@@ -25,7 +25,7 @@ var opponent_choices: Array[Dictionary] = []
 var player_selected_idx: int = -1
 var opponent_selected_idx: int = -1
 
-var last_result: Dictionary[String, Variant] = {}
+var last_result: Dictionary = {}
 var is_game_over: bool = false
 var winner: String = ""
 
