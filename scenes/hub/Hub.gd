@@ -96,18 +96,14 @@ func _build_ui() -> void:
 		EventBus.scene_requested.emit("main_menu"))
 	add_child(reset_btn)
 
-	# Bouton play — ancré en bas avec position absolue (viewport connu après call_deferred)
+	# Bouton play — position absolue depuis la taille réelle du viewport
+	var vp_h: float = get_viewport_rect().size.y
 	_play_btn = Button.new()
 	_play_btn.text = "Lancer une bataille"
-	_play_btn.custom_minimum_size = Vector2(0.0, 58.0)
-	_play_btn.anchor_left   = 0.0
-	_play_btn.anchor_right  = 1.0
-	_play_btn.anchor_top    = 1.0
-	_play_btn.anchor_bottom = 1.0
-	_play_btn.offset_left   = 24.0
-	_play_btn.offset_right  = -24.0
-	_play_btn.offset_top    = -82.0
-	_play_btn.offset_bottom = -24.0
+	_play_btn.set_anchor_and_offset(SIDE_LEFT,   0.0, 24.0)
+	_play_btn.set_anchor_and_offset(SIDE_RIGHT,  1.0, -24.0)
+	_play_btn.set_anchor_and_offset(SIDE_TOP,    0.0, vp_h - 82.0)
+	_play_btn.set_anchor_and_offset(SIDE_BOTTOM, 0.0, vp_h - 24.0)
 	_play_btn.pressed.connect(_on_play_pressed)
 	add_child(_play_btn)
 
