@@ -39,6 +39,10 @@ ReputationSystem="*res://autoloads/ReputationSystem.gd"
 GameData="*res://autoloads/GameData.gd"
 SceneManager="*res://autoloads/SceneManager.gd"
 
+[gdscript]
+
+warnings/unused_signal=0
+
 [rendering]
 
 rendering_device/driver.windows="d3d12"
