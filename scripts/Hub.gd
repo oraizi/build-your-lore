@@ -697,22 +697,21 @@ func _build_header() -> void:
 
 func _build_bottom_nav() -> void:
 	var panel := PanelContainer.new()
+	# Pas d'anchors — position calculée explicitement après layout via call_deferred
 	panel.anchor_left   = 0.0
-	panel.anchor_top    = 0.80
-	panel.anchor_right  = 1.0
-	panel.anchor_bottom = 1.0
+	panel.anchor_top    = 0.0
+	panel.anchor_right  = 0.0
+	panel.anchor_bottom = 0.0
 	var bg := StyleBoxFlat.new()
-	# Opaque total — le frame de navigation est entièrement séparé visuellement de la scène 3D
 	bg.bg_color                    = Color(0.05, 0.03, 0.02, 1.0)
-	bg.corner_radius_top_left      = 0
-	bg.corner_radius_top_right     = 0
-	# Bordure dorée en haut pour marquer la séparation avec la scène
 	bg.border_width_top            = 2
 	bg.border_color                = Color(0.55, 0.45, 0.12, 1.0)
 	bg.content_margin_left         = 12.0
 	bg.content_margin_right        = 12.0
 	panel.add_theme_stylebox_override("panel", bg)
 	_ui_layer.add_child(panel)
+	# Positionner après que le viewport ait résolu sa taille
+	call_deferred("_place_bottom_nav", panel)
 
 	var hb := HBoxContainer.new()
 	hb.alignment = BoxContainer.ALIGNMENT_CENTER
@@ -750,6 +749,19 @@ func _build_bottom_nav() -> void:
 	hb.add_child(btn_fac)
 
 	_bottom_nav = panel
+
+func _place_bottom_nav(panel: Control) -> void:
+	var vp_size: Vector2 = get_viewport().get_visible_rect().size
+	var nav_h: float = 130.0
+	panel.position = Vector2(0.0, vp_size.y - nav_h)
+	panel.size     = Vector2(vp_size.x, nav_h)
+	# Reconnecter au resize du viewport pour les rotations éventuelles
+	if not get_viewport().size_changed.is_connected(_on_viewport_resized):
+		get_viewport().size_changed.connect(_on_viewport_resized)
+
+func _on_viewport_resized() -> void:
+	if _bottom_nav != null:
+		_place_bottom_nav(_bottom_nav)
 
 func _build_back_btn() -> void:
 	var btn := Button.new()
