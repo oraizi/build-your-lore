@@ -75,6 +75,23 @@ func _build_ui() -> void:
 	_profile_lbl.add_theme_color_override("font_color", Color(0.7, 0.7, 0.75))
 	vb.add_child(_profile_lbl)
 
+	# Bouton reset (test) — coin haut droit
+	var reset_btn := Button.new()
+	reset_btn.text = "↺"
+	reset_btn.tooltip_text = "Réinitialiser la partie"
+	reset_btn.anchor_left   = 1.0
+	reset_btn.anchor_right  = 1.0
+	reset_btn.anchor_top    = 0.0
+	reset_btn.anchor_bottom = 0.0
+	reset_btn.offset_left   = -56.0
+	reset_btn.offset_right  = -8.0
+	reset_btn.offset_top    = 8.0
+	reset_btn.offset_bottom = 44.0
+	reset_btn.pressed.connect(func():
+		GameData.reset()
+		SceneManager._go("main_menu"))
+	add_child(reset_btn)
+
 	# Bouton ancré en bas de l'écran, hors du VBox
 	_play_btn = Button.new()
 	_play_btn.text = "Lancer une bataille"
