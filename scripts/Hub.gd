@@ -35,44 +35,44 @@ const TYPE_DESCS: Dictionary = {
 # Navigation order: Fantassins → Archers → Dirigeant (centre) → Guerriers → Guérisseurs
 const CAROUSEL_ORDER: Array = [4, 2, 0, 1, 3]
 
-const CAM_OV_POS: Vector3 = Vector3(0.0, 18.0, -12.0)
-const CAM_OV_ROT: Vector3 = Vector3(-34.0, 180.0, 0.0)
+# Overview : légère plongée pour voir tous les rangs (front→back)
+const CAM_OV_POS: Vector3 = Vector3(0.0, 14.0, -6.0)
+const CAM_OV_ROT: Vector3 = Vector3(-50.0, 180.0, 0.0)
 
-# Camera zooms on each group center (groups spread along X axis)
+# Zoom sur chaque groupe — caméra devant le groupe, légèrement surélevée
+# Les unités apparaissent dans le tiers supérieur de l'écran (au-dessus du panneau)
 const CAM_ZOOM: Dictionary = {
-	4: {"pos": Vector3(-14.0, 4.5, -3.0), "rot": Vector3(-14.0, 180.0, 0.0)},  # Fantassins
-	2: {"pos": Vector3( -7.0, 4.5, -3.0), "rot": Vector3(-14.0, 180.0, 0.0)},  # Archers
-	0: {"pos": Vector3(  0.0, 4.5, -3.0), "rot": Vector3(-14.0, 180.0, 0.0)},  # Dirigeant
-	1: {"pos": Vector3(  7.0, 4.5, -3.0), "rot": Vector3(-14.0, 180.0, 0.0)},  # Guerriers
-	3: {"pos": Vector3( 14.0, 4.5, -3.0), "rot": Vector3(-14.0, 180.0, 0.0)},  # Guérisseurs
+	4: {"pos": Vector3(-7.0, 5.0, -3.0), "rot": Vector3(-32.0, 180.0, 0.0)},  # Fantassins
+	2: {"pos": Vector3(-5.0, 5.0,  0.0), "rot": Vector3(-32.0, 180.0, 0.0)},  # Archers
+	0: {"pos": Vector3( 0.0, 5.0,  4.0), "rot": Vector3(-32.0, 180.0, 0.0)},  # Dirigeant
+	1: {"pos": Vector3( 5.0, 5.0,  0.0), "rot": Vector3(-32.0, 180.0, 0.0)},  # Guerriers
+	3: {"pos": Vector3( 7.0, 5.0, -3.0), "rot": Vector3(-32.0, 180.0, 0.0)},  # Guérisseurs
 }
 
 const PARADE_FORMATION: Array = [
-	# ── Fantassins ×9 — grille 3×3, centré x=-14 ──────────────────────
-	{"type": 4, "x": -16.0, "z": 0.0},
-	{"type": 4, "x": -14.0, "z": 0.0},
-	{"type": 4, "x": -12.0, "z": 0.0},
-	{"type": 4, "x": -16.0, "z": 2.2},
-	{"type": 4, "x": -14.0, "z": 2.2},
-	{"type": 4, "x": -12.0, "z": 2.2},
-	{"type": 4, "x": -16.0, "z": 4.4},
-	{"type": 4, "x": -14.0, "z": 4.4},
-	{"type": 4, "x": -12.0, "z": 4.4},
-	# ── Archers ×4 — grille 2×2, centré x=-7 ─────────────────────────
-	{"type": 2, "x":  -8.0, "z": 0.5},
-	{"type": 2, "x":  -6.0, "z": 0.5},
-	{"type": 2, "x":  -8.0, "z": 2.7},
-	{"type": 2, "x":  -6.0, "z": 2.7},
-	# ── Dirigeant ×1 — centre ─────────────────────────────────────────
-	{"type": 0, "x":   0.0, "z": 1.5},
-	# ── Guerriers ×4 — grille 2×2, centré x=7 ────────────────────────
-	{"type": 1, "x":   6.0, "z": 0.5},
-	{"type": 1, "x":   8.0, "z": 0.5},
-	{"type": 1, "x":   6.0, "z": 2.7},
-	{"type": 1, "x":   8.0, "z": 2.7},
-	# ── Guérisseurs ×2 — rangée, centré x=14 ─────────────────────────
-	{"type": 3, "x":  13.0, "z": 1.1},
-	{"type": 3, "x":  15.0, "z": 1.1},
+	# ── Rang avant — Fantassins ×9 (gauche) + Guérisseurs ×2 (droite) ─
+	{"type": 4, "x": -8.0, "z": 0.0},
+	{"type": 4, "x": -6.0, "z": 0.0},
+	{"type": 4, "x": -4.0, "z": 0.0},
+	{"type": 4, "x": -8.0, "z": 1.6},
+	{"type": 4, "x": -6.0, "z": 1.6},
+	{"type": 4, "x": -4.0, "z": 1.6},
+	{"type": 4, "x": -8.0, "z": 3.2},
+	{"type": 4, "x": -6.0, "z": 3.2},
+	{"type": 4, "x": -4.0, "z": 3.2},
+	{"type": 3, "x":  5.0, "z": 0.8},
+	{"type": 3, "x":  7.0, "z": 0.8},
+	# ── Rang milieu — Archers ×4 (gauche) + Guerriers ×4 (droite) ────
+	{"type": 2, "x": -6.0, "z": 5.0},
+	{"type": 2, "x": -4.0, "z": 5.0},
+	{"type": 2, "x": -6.0, "z": 6.6},
+	{"type": 2, "x": -4.0, "z": 6.6},
+	{"type": 1, "x":  4.0, "z": 5.0},
+	{"type": 1, "x":  6.0, "z": 5.0},
+	{"type": 1, "x":  4.0, "z": 6.6},
+	{"type": 1, "x":  6.0, "z": 6.6},
+	# ── Rang arrière — Dirigeant ×1 (centre) ─────────────────────────
+	{"type": 0, "x":  0.0, "z": 9.0},
 ]
 
 func _ready() -> void:
@@ -111,9 +111,9 @@ func _setup_camera() -> void:
 func _spawn_floor() -> void:
 	var mi  := MeshInstance3D.new()
 	var pln := PlaneMesh.new()
-	pln.size         = Vector2(42.0, 12.0)
+	pln.size         = Vector2(24.0, 16.0)
 	mi.mesh          = pln
-	mi.position      = Vector3(0.0, -0.05, 2.2)
+	mi.position      = Vector3(0.0, -0.05, 4.5)
 	var mat          := StandardMaterial3D.new()
 	mat.albedo_color = Color(0.07, 0.07, 0.11)
 	mat.roughness    = 0.95
