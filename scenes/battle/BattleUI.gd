@@ -240,10 +240,10 @@ func set_map_label(map_id: String) -> void:
 	_map_lbl.text = GameConstants.MAP_LABELS.get(map_id, "")
 
 # ── Helpers ───────────────────────────────────────────────────────
-func _make_label(text: String, size: int, color: Color) -> Label:
+func _make_label(text: String, sz: int, color: Color) -> Label:
 	var lbl := Label.new()
 	lbl.text = text
-	lbl.add_theme_font_size_override("font_size", size)
+	lbl.add_theme_font_size_override("font_size", sz)
 	lbl.add_theme_color_override("font_color", color)
 	return lbl
 

@@ -16,7 +16,7 @@ func _go(scene_id: String) -> void:
 	if not SCENES.has(scene_id):
 		push_error("SceneManager: scène inconnue '%s'" % scene_id)
 		return
-	get_tree().change_scene_to_file(SCENES[scene_id])
+	get_tree().change_scene_to_file.call_deferred(SCENES[scene_id])
 
 func _on_game_over(winner: String) -> void:
 	# Délai visuel avant de passer au post-bataille
