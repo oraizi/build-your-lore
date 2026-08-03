@@ -45,9 +45,9 @@ func apply_post_battle(faction_id: String, moral_delta: float) -> void:
 func _apply(faction_id: String, delta: float) -> void:
 	if not _elo.has(faction_id):
 		return
-	var prev := _elo[faction_id]
+	var prev: float = _elo[faction_id]
 	_elo[faction_id] = maxf(ELO_MIN, prev + delta)
-	var real_delta := _elo[faction_id] - prev
+	var real_delta: float = _elo[faction_id] - prev
 	elo_changed.emit(faction_id, _elo[faction_id], real_delta)
 	EventBus.reputation_changed.emit(faction_id, _elo[faction_id], real_delta)
 
