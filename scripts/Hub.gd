@@ -9,6 +9,7 @@ var _panel_title: Label   = null
 var _panel_desc:  Label   = null
 var _panel_dots:  Array[Label]   = []
 var _bottom_nav:  Control = null
+var _back_btn:    Button  = null
 
 var _touch_start_x: float = -1.0
 
@@ -40,13 +41,16 @@ const CAROUSEL_ORDER: Array = [4, 2, 0, 1, 3]
 const CAM_OV_POS: Vector3 = Vector3(0.0, 10.0, -7.0)
 const CAM_OV_ROT: Vector3 = Vector3(-36.0, 180.0, 0.0)
 
-# Zoom par groupe — X étroit (portrait), décalé en Z pour chaque groupe
+# Zoom par groupe — X centré sur le groupe, Z calculé pour que le groupe
+# apparaisse au centre de l'écran portrait.
+# Avec α=30° et y=5 : look-at z = z_cam + 5/tan(30°) = z_cam + 8.66
+# → z_cam = centre_z_du_groupe + 1.5 − 8.66  (+1.5 pousse les unités vers le haut, au-dessus du panneau bas)
 const CAM_ZOOM: Dictionary = {
-	4: {"pos": Vector3(-2.0, 5.0, -2.0), "rot": Vector3(-30.0, 180.0, 0.0)},  # Fantassins  (avant-gauche)
-	3: {"pos": Vector3( 2.0, 5.0, -2.0), "rot": Vector3(-30.0, 180.0, 0.0)},  # Guérisseurs (avant-droite)
-	2: {"pos": Vector3(-2.0, 5.0,  1.5), "rot": Vector3(-30.0, 180.0, 0.0)},  # Archers     (milieu-gauche)
-	1: {"pos": Vector3( 2.0, 5.0,  1.5), "rot": Vector3(-30.0, 180.0, 0.0)},  # Guerriers   (milieu-droite)
-	0: {"pos": Vector3( 0.0, 5.0,  4.0), "rot": Vector3(-30.0, 180.0, 0.0)},  # Dirigeant   (arrière-centre)
+	4: {"pos": Vector3(-2.0, 5.0, -6.0), "rot": Vector3(-30.0, 180.0, 0.0)},  # Fantassins  centre z≈1.4
+	3: {"pos": Vector3( 2.0, 5.0, -6.5), "rot": Vector3(-30.0, 180.0, 0.0)},  # Guérisseurs centre z≈0.6
+	2: {"pos": Vector3(-2.0, 5.0, -2.0), "rot": Vector3(-30.0, 180.0, 0.0)},  # Archers     centre z≈5.15
+	1: {"pos": Vector3( 2.0, 5.0, -2.0), "rot": Vector3(-30.0, 180.0, 0.0)},  # Guerriers   centre z≈5.15
+	0: {"pos": Vector3( 0.0, 5.0,  0.5), "rot": Vector3(-30.0, 180.0, 0.0)},  # Dirigeant   z=7.5
 }
 
 const PARADE_FORMATION: Array = [
@@ -231,6 +235,8 @@ func _enter_zoom(idx: int) -> void:
 	_dim_units()
 	if _bottom_nav != null:
 		_bottom_nav.visible = false
+	if _back_btn != null:
+		_back_btn.visible = true
 	_show_type_panel()
 
 func _navigate(delta: int) -> void:
@@ -255,6 +261,8 @@ func _zoom_out() -> void:
 	_hide_type_panel()
 	if _bottom_nav != null:
 		_bottom_nav.visible = true
+	if _back_btn != null:
+		_back_btn.visible = false
 
 func _tween_camera(to_pos: Vector3, to_rot: Vector3) -> void:
 	var tw := create_tween()
@@ -523,6 +531,7 @@ func _build_ui() -> void:
 	add_child(_ui_layer)
 	_build_header()
 	_build_bottom_nav()
+	_build_back_btn()
 
 func _build_header() -> void:
 	var panel := PanelContainer.new()
@@ -611,6 +620,48 @@ func _build_bottom_nav() -> void:
 	_nav_btn(hb, "Profil",    false, _on_profil)
 	_nav_btn(hb, "Codex",     true,  func(): pass)
 	_nav_btn(hb, "Combattre", false, _on_combat)
+
+func _build_back_btn() -> void:
+	var btn := Button.new()
+	btn.text = "‹ Retour"
+	btn.custom_minimum_size = Vector2(80.0, 48.0)
+	btn.add_theme_font_size_override("font_size", 16)
+	btn.add_theme_color_override("font_color", Color(0.90, 0.87, 0.80))
+
+	# Ancrage en haut-à-gauche, marges de 16 px
+	btn.anchor_left   = 0.0
+	btn.anchor_top    = 0.0
+	btn.anchor_right  = 0.0
+	btn.anchor_bottom = 0.0
+	btn.offset_left   = 16.0
+	btn.offset_top    = 16.0
+	btn.offset_right  = 116.0   # 16 + 100
+	btn.offset_bottom = 64.0    # 16 + 48
+
+	# Z élevé pour passer au-dessus de tous les autres Controls du CanvasLayer
+	btn.z_index = 10
+
+	# Style sobre : fond semi-transparent sombre
+	var s_normal := StyleBoxFlat.new()
+	s_normal.bg_color                    = Color(0.04, 0.04, 0.09, 0.82)
+	s_normal.corner_radius_top_left      = 8
+	s_normal.corner_radius_top_right     = 8
+	s_normal.corner_radius_bottom_left   = 8
+	s_normal.corner_radius_bottom_right  = 8
+	btn.add_theme_stylebox_override("normal", s_normal)
+
+	var s_hover := StyleBoxFlat.new()
+	s_hover.bg_color                   = Color(0.10, 0.10, 0.20, 0.92)
+	s_hover.corner_radius_top_left     = 8
+	s_hover.corner_radius_top_right    = 8
+	s_hover.corner_radius_bottom_left  = 8
+	s_hover.corner_radius_bottom_right = 8
+	btn.add_theme_stylebox_override("hover", s_hover)
+
+	btn.visible = false
+	btn.pressed.connect(_zoom_out)
+	_ui_layer.add_child(btn)
+	_back_btn = btn
 
 func _nav_btn(parent: HBoxContainer, lbl: String, grayed: bool, cb: Callable) -> void:
 	var btn := Button.new()
