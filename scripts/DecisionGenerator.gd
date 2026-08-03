@@ -186,7 +186,7 @@ func generate(units: Array, dom_trait: String, _morale: float) -> Array:
 	result.append(_pick_weighted(def_pool, dom_trait))
 	return result
 
-func _pick_weighted(pool: Array, trait: String) -> Dictionary:
+func _pick_weighted(pool: Array, dom: String) -> Dictionary:
 	if pool.is_empty():
 		return {
 			"id": "hold", "type": "tactical",
@@ -198,14 +198,14 @@ func _pick_weighted(pool: Array, trait: String) -> Dictionary:
 
 	var total: float = 0.0
 	for c: Dictionary in pool:
-		total += float(c.get("weights", {}).get(trait, 1))
+		total += float(c.get("weights", {}).get(dom, 1))
 	if total <= 0.0:
 		return pool[randi() % pool.size()]
 
 	var r: float = randf() * total
 	var cum: float = 0.0
 	for c: Dictionary in pool:
-		cum += float(c.get("weights", {}).get(trait, 1))
+		cum += float(c.get("weights", {}).get(dom, 1))
 		if r <= cum:
 			return c
 	return pool[pool.size() - 1]

@@ -106,11 +106,11 @@ func _auto_select() -> void:
 	player_selected_idx = _best_idx(player_choices, dom)
 	select_opponent_choice(_best_idx(opponent_choices, _opp_trait()))
 
-func _best_idx(choices: Array, trait: String) -> int:
+func _best_idx(choices: Array, dom: String) -> int:
 	var best: int = 0
 	var best_w: float = -1.0
 	for i: int in range(choices.size()):
-		var w: float = float(choices[i].get("weights", {}).get(trait, 0))
+		var w: float = float(choices[i].get("weights", {}).get(dom, 0))
 		if w > best_w:
 			best_w = w
 			best = i
