@@ -84,6 +84,7 @@ func _ready() -> void:
 	_setup_camera()
 	_spawn_floor()
 	_spawn_army()
+	_spawn_camp()
 	_build_ui()
 
 func _setup_environment() -> void:
@@ -181,6 +182,7 @@ func _spawn_army() -> void:
 
 		mi.material_override = mat
 		root.add_child(mi)
+		_add_hub_weapon(root, unit_type, col)
 
 		var iid: int = mi.get_instance_id()
 		_mat_store[iid] = {
@@ -632,6 +634,214 @@ func _on_combat() -> void:
 	GameManager.opponent_faction = "egypt" if GameData.faction == "lizards" else "lizards"
 	GameManager.restart()
 	get_tree().change_scene_to_file("res://scenes/Battle.tscn")
+
+# ── Campement ─────────────────────────────────────────────────────────────────
+func _spawn_camp() -> void:
+	var faction: String = GameData.faction
+	var col: Color = GameConstants.FACTION_COLORS.get(faction, Color.WHITE)
+
+	# Tentes — derrière le dirigeant et sur les flancs
+	for pos: Vector3 in [
+		Vector3(-11.0, 0.0, 11.0), Vector3(-7.5, 0.0, 12.5),
+		Vector3(-3.5, 0.0, 11.5), Vector3( 2.5, 0.0, 12.0),
+		Vector3( 7.0, 0.0, 11.0), Vector3( 9.5, 0.0, 13.0),
+		Vector3(-9.5, 0.0, 14.0),
+	]:
+		_make_tent(pos, col)
+
+	# Feux de camp
+	for pos: Vector3 in [
+		Vector3(-5.5, 0.0, 11.8), Vector3( 1.0, 0.0, 13.5),
+		Vector3( 5.5, 0.0, 12.5),
+	]:
+		_make_campfire(pos)
+
+	# Bannières
+	for pos: Vector3 in [
+		Vector3(-10.5, 0.0, 10.2), Vector3( 8.5, 0.0, 10.2),
+		Vector3(  0.0, 0.0, 10.8),
+	]:
+		_make_banner(pos, col)
+
+func _make_tent(pos: Vector3, faction_col: Color) -> void:
+	var root := Node3D.new()
+	root.position = pos
+
+	var tent := MeshInstance3D.new()
+	var prism := PrismMesh.new()
+	prism.size = Vector3(2.4, 1.9, 2.8)
+	tent.mesh = prism
+	tent.position = Vector3(0.0, 0.95, 0.0)
+	var mat := StandardMaterial3D.new()
+	mat.albedo_color = faction_col.lerp(Color(0.07, 0.06, 0.04), 0.72)
+	mat.roughness = 0.92
+	tent.material_override = mat
+	root.add_child(tent)
+
+	# Bande décorative sur la tente
+	var band := MeshInstance3D.new()
+	var bm := BoxMesh.new()
+	bm.size = Vector3(2.42, 0.12, 0.06)
+	band.mesh = bm
+	band.position = Vector3(0.0, 0.85, 1.41)
+	var band_mat := StandardMaterial3D.new()
+	band_mat.albedo_color = faction_col.lerp(Color(0.0, 0.0, 0.0), 0.3)
+	band.material_override = band_mat
+	root.add_child(band)
+
+	add_child(root)
+
+func _make_campfire(pos: Vector3) -> void:
+	var root := Node3D.new()
+	root.position = pos
+
+	# Cercle de pierres
+	var stone_mat := StandardMaterial3D.new()
+	stone_mat.albedo_color = Color(0.22, 0.20, 0.18)
+	stone_mat.roughness = 0.96
+	for i: int in range(6):
+		var angle: float = float(i) / 6.0 * TAU
+		var stone := MeshInstance3D.new()
+		var sm := CylinderMesh.new()
+		sm.top_radius = 0.10; sm.bottom_radius = 0.13; sm.height = 0.10
+		stone.mesh = sm
+		stone.position = Vector3(cos(angle) * 0.42, 0.05, sin(angle) * 0.42)
+		stone.material_override = stone_mat
+		root.add_child(stone)
+
+	# Braises
+	var ember := MeshInstance3D.new()
+	var em := CylinderMesh.new()
+	em.top_radius = 0.22; em.bottom_radius = 0.28; em.height = 0.05
+	ember.mesh = em; ember.position = Vector3(0.0, 0.025, 0.0)
+	var ember_mat := StandardMaterial3D.new()
+	ember_mat.albedo_color = Color(0.35, 0.08, 0.0)
+	ember_mat.emission_enabled = true
+	ember_mat.emission = Color(0.9, 0.22, 0.0) * 0.55
+	ember.material_override = ember_mat
+	root.add_child(ember)
+
+	# Flammes
+	var flame := MeshInstance3D.new()
+	var fm := SphereMesh.new()
+	fm.radius = 0.20; fm.height = 0.52
+	flame.mesh = fm; flame.position = Vector3(0.0, 0.42, 0.0)
+	var flame_mat := StandardMaterial3D.new()
+	flame_mat.albedo_color = Color(1.0, 0.42, 0.0)
+	flame_mat.emission_enabled = true
+	flame_mat.emission = Color(1.0, 0.32, 0.0) * 1.1
+	flame.material_override = flame_mat
+	root.add_child(flame)
+
+	# Lueur
+	var light := OmniLight3D.new()
+	light.position = Vector3(0.0, 0.85, 0.0)
+	light.light_color = Color(1.0, 0.48, 0.10)
+	light.light_energy = 1.8
+	light.omni_range = 4.0
+	root.add_child(light)
+
+	add_child(root)
+
+func _make_banner(pos: Vector3, faction_col: Color) -> void:
+	var root := Node3D.new()
+	root.position = pos
+
+	# Poteau
+	var pole := MeshInstance3D.new()
+	var pm := CylinderMesh.new()
+	pm.top_radius = 0.04; pm.bottom_radius = 0.055; pm.height = 3.8
+	pole.mesh = pm; pole.position = Vector3(0.0, 1.9, 0.0)
+	var pole_mat := StandardMaterial3D.new()
+	pole_mat.albedo_color = Color(0.24, 0.18, 0.12); pole_mat.roughness = 0.88
+	pole.material_override = pole_mat
+	root.add_child(pole)
+
+	# Bannière
+	var flag := MeshInstance3D.new()
+	var fm := BoxMesh.new()
+	fm.size = Vector3(0.85, 1.25, 0.04)
+	flag.mesh = fm; flag.position = Vector3(0.44, 3.15, 0.0)
+	var flag_mat := StandardMaterial3D.new()
+	flag_mat.albedo_color = faction_col
+	flag_mat.emission_enabled = true
+	flag_mat.emission = faction_col * 0.18
+	flag_mat.roughness = 0.78
+	flag.material_override = flag_mat
+	root.add_child(flag)
+
+	# Pointe dorée
+	var tip := MeshInstance3D.new()
+	var tm := SphereMesh.new()
+	tm.radius = 0.09; tm.height = 0.18
+	tip.mesh = tm; tip.position = Vector3(0.0, 3.85, 0.0)
+	var tip_mat := StandardMaterial3D.new()
+	tip_mat.albedo_color = Color(0.82, 0.72, 0.20)
+	tip_mat.emission_enabled = true; tip_mat.emission = Color(0.8, 0.7, 0.2) * 0.35
+	tip_mat.metallic = 0.6
+	tip.material_override = tip_mat
+	root.add_child(tip)
+
+	add_child(root)
+
+# ── Armes Hub ─────────────────────────────────────────────────────────────────
+func _add_hub_weapon(root: Node3D, unit_type: int, faction_col: Color) -> void:
+	var w := MeshInstance3D.new()
+	var w_mat := StandardMaterial3D.new()
+
+	match unit_type:
+		GameConstants.UnitType.PAWN:
+			var m := CylinderMesh.new()
+			m.top_radius = 0.025; m.bottom_radius = 0.035; m.height = 1.1
+			w.mesh = m; w.position = Vector3(0.28, 0.60, 0.0)
+			w.rotation_degrees = Vector3(12.0, 0.0, 8.0)
+			w_mat.albedo_color = Color(0.52, 0.40, 0.20); w_mat.roughness = 0.85
+
+		GameConstants.UnitType.ARCHER:
+			var m := CylinderMesh.new()
+			m.top_radius = 0.018; m.bottom_radius = 0.018; m.height = 0.68
+			w.mesh = m; w.position = Vector3(0.20, 0.47, 0.10)
+			w.rotation_degrees = Vector3(82.0, 0.0, 0.0)
+			w_mat.albedo_color = Color(0.40, 0.26, 0.10); w_mat.roughness = 0.88
+
+		GameConstants.UnitType.TANK:
+			var m := BoxMesh.new()
+			m.size = Vector3(0.07, 0.56, 0.46)
+			w.mesh = m; w.position = Vector3(-0.42, 0.52, 0.0)
+			w_mat.albedo_color = faction_col.darkened(0.35)
+			w_mat.metallic = 0.55; w_mat.roughness = 0.4
+
+		GameConstants.UnitType.HEALER:
+			var m := CylinderMesh.new()
+			m.top_radius = 0.028; m.bottom_radius = 0.038; m.height = 0.95
+			w.mesh = m; w.position = Vector3(0.26, 0.52, 0.0)
+			w.rotation_degrees = Vector3(5.0, 0.0, 6.0)
+			w_mat.albedo_color = Color(0.82, 0.82, 0.92); w_mat.roughness = 0.75
+
+			# Orbe en haut du bâton
+			var orb := MeshInstance3D.new()
+			var om := SphereMesh.new(); om.radius = 0.09; om.height = 0.18
+			orb.mesh = om; orb.position = Vector3(0.26, 1.02, 0.0)
+			var orb_mat := StandardMaterial3D.new()
+			orb_mat.albedo_color = Color(0.38, 0.82, 0.90)
+			orb_mat.emission_enabled = true; orb_mat.emission = Color(0.28, 0.72, 0.88) * 0.65
+			orb.material_override = orb_mat
+			root.add_child(orb)
+
+		GameConstants.UnitType.LEADER:
+			var m := BoxMesh.new()
+			m.size = Vector3(0.055, 1.15, 0.13)
+			w.mesh = m; w.position = Vector3(0.38, 0.72, 0.0)
+			w.rotation_degrees = Vector3(0.0, 0.0, 14.0)
+			w_mat.albedo_color = Color(0.80, 0.78, 0.74)
+			w_mat.metallic = 0.82; w_mat.roughness = 0.18
+
+		_:
+			return
+
+	w_mat.roughness = maxf(w_mat.roughness, 0.15)
+	w.material_override = w_mat
+	root.add_child(w)
 
 func _style_btn(btn: Button, normal_col: Color, hover_col: Color) -> void:
 	for pair: Array in [[normal_col, "normal"], [hover_col, "hover"]]:
