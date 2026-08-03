@@ -93,18 +93,35 @@ func _ready() -> void:
 	_build_ui()
 
 func _setup_environment() -> void:
-	var light := DirectionalLight3D.new()
-	light.rotation_degrees = Vector3(-50.0, 25.0, 0.0)
-	light.light_energy = 1.25
-	light.light_color  = Color(1.0, 0.95, 0.85)
-	add_child(light)
+	# Lumière principale — ambiance torche/crépuscule
+	var sun := DirectionalLight3D.new()
+	sun.rotation_degrees = Vector3(-45.0, 30.0, 0.0)
+	sun.light_energy = 0.90
+	sun.light_color  = Color(0.75, 0.55, 0.28)
+	sun.shadow_enabled = true
+	add_child(sun)
+
+	# Contre-lumière — lune bleue froide
+	var moon := DirectionalLight3D.new()
+	moon.rotation_degrees = Vector3(-30.0, -150.0, 0.0)
+	moon.light_energy = 0.30
+	moon.light_color  = Color(0.30, 0.36, 0.62)
+	add_child(moon)
+
+	# Lueur ambiante du camp (simule les feux de camp depuis z≈10)
+	var camp_glow := OmniLight3D.new()
+	camp_glow.position = Vector3(0.0, 2.0, 10.5)
+	camp_glow.light_color  = Color(1.0, 0.42, 0.06)
+	camp_glow.light_energy = 3.0
+	camp_glow.omni_range   = 10.0
+	add_child(camp_glow)
 
 	var env_node := WorldEnvironment.new()
 	var env := Environment.new()
 	env.background_mode      = Environment.BG_COLOR
-	env.background_color     = Color(0.04, 0.04, 0.09)
-	env.ambient_light_color  = Color(0.22, 0.24, 0.38)
-	env.ambient_light_energy = 0.70
+	env.background_color     = Color(0.02, 0.02, 0.05)
+	env.ambient_light_color  = Color(0.15, 0.18, 0.28)
+	env.ambient_light_energy = 0.55
 	env_node.environment = env
 	add_child(env_node)
 
@@ -115,16 +132,51 @@ func _setup_camera() -> void:
 	add_child(_camera)
 
 func _spawn_floor() -> void:
-	var mi  := MeshInstance3D.new()
-	var pln := PlaneMesh.new()
-	pln.size         = Vector2(12.0, 22.0)
-	mi.mesh          = pln
-	mi.position      = Vector3(0.0, -0.05, 5.5)
-	var mat          := StandardMaterial3D.new()
-	mat.albedo_color = Color(0.07, 0.07, 0.11)
-	mat.roughness    = 0.95
-	mi.material_override = mat
-	add_child(mi)
+	# Sol principal — plaine herbeuse sombre
+	var pln_main := MeshInstance3D.new()
+	var mesh_main := PlaneMesh.new()
+	mesh_main.size = Vector2(18.0, 28.0)
+	pln_main.mesh = mesh_main
+	pln_main.position = Vector3(0.0, -0.05, 6.0)
+	var mat_main := StandardMaterial3D.new()
+	mat_main.albedo_color = Color(0.12, 0.14, 0.09)
+	mat_main.roughness    = 0.97
+	pln_main.material_override = mat_main
+	add_child(pln_main)
+
+	# Variation texturelle
+	var pln_var := MeshInstance3D.new()
+	var mesh_var := PlaneMesh.new()
+	mesh_var.size = Vector2(16.0, 26.0)
+	pln_var.mesh = mesh_var
+	pln_var.position = Vector3(0.4, -0.044, 6.2)
+	var mat_var := StandardMaterial3D.new()
+	mat_var.albedo_color = Color(0.09, 0.11, 0.07)
+	mat_var.roughness    = 0.98
+	pln_var.material_override = mat_var
+	add_child(pln_var)
+
+	# Rochers épars aux bords
+	var rock_positions: Array[Vector3] = [
+		Vector3(-5.5, 0.0,  1.5), Vector3( 5.2, 0.0,  2.0),
+		Vector3(-5.8, 0.0,  5.0), Vector3( 5.5, 0.0,  4.5),
+		Vector3(-5.2, 0.0,  8.5), Vector3( 5.8, 0.0,  7.5),
+		Vector3(-4.8, 0.0, 13.0), Vector3( 5.0, 0.0, 12.5),
+		Vector3(-2.5, 0.0, 13.5), Vector3( 2.8, 0.0, 14.0),
+	]
+	var rock_radii: Array[float] = [0.28, 0.22, 0.35, 0.20, 0.30, 0.18, 0.25, 0.32, 0.20, 0.15]
+	var rock_mat := StandardMaterial3D.new()
+	rock_mat.albedo_color = Color(0.28, 0.25, 0.20)
+	rock_mat.roughness    = 0.95
+	for i: int in range(rock_positions.size()):
+		var rock := MeshInstance3D.new()
+		var rm   := SphereMesh.new()
+		rm.radius = rock_radii[i]
+		rm.height = rock_radii[i] * 1.4
+		rock.mesh = rm
+		rock.position = rock_positions[i] + Vector3(0.0, rock_radii[i] * 0.5, 0.0)
+		rock.material_override = rock_mat
+		add_child(rock)
 
 # ── Armée ──────────────────────────────────────────────────────────────────
 func _spawn_army() -> void:
@@ -539,87 +591,163 @@ func _build_header() -> void:
 	panel.anchor_top    = 0.0
 	panel.anchor_right  = 1.0
 	panel.anchor_bottom = 0.0
-	panel.offset_bottom = 96.0
+	panel.offset_bottom = 110.0
 	var bg := StyleBoxFlat.new()
-	bg.bg_color = Color(0.03, 0.03, 0.08, 0.93)
+	bg.bg_color = Color(0.06, 0.04, 0.02, 0.97)
 	panel.add_theme_stylebox_override("panel", bg)
 	_ui_layer.add_child(panel)
 
 	var hb := HBoxContainer.new()
 	hb.alignment = BoxContainer.ALIGNMENT_CENTER
-	hb.add_theme_constant_override("separation", 14)
+	hb.add_theme_constant_override("separation", 16)
 	panel.add_child(hb)
 
 	var is_lizards: bool = GameData.faction == "lizards"
-	var faction_lbl := Label.new()
-	faction_lbl.text = "⚔ LÉZARDS" if is_lizards else "☥ EGYPT"
-	faction_lbl.add_theme_font_size_override("font_size", 13)
-	faction_lbl.add_theme_color_override("font_color",
-		Color(0.13, 0.77, 0.37) if is_lizards else Color(0.96, 0.62, 0.04))
-	hb.add_child(faction_lbl)
+	var faction_col: Color = Color(0.13, 0.77, 0.37) if is_lizards else Color(0.96, 0.62, 0.04)
+	var badge_col: Color   = faction_col * 0.35
 
+	# 1. Cercle faction (badge)
+	var badge_pc := PanelContainer.new()
+	badge_pc.custom_minimum_size = Vector2(52.0, 52.0)
+	var badge_bg := StyleBoxFlat.new()
+	badge_bg.bg_color                   = badge_col
+	badge_bg.corner_radius_top_left     = 26
+	badge_bg.corner_radius_top_right    = 26
+	badge_bg.corner_radius_bottom_left  = 26
+	badge_bg.corner_radius_bottom_right = 26
+	badge_pc.add_theme_stylebox_override("panel", badge_bg)
+	hb.add_child(badge_pc)
+
+	var badge_lbl := Label.new()
+	badge_lbl.text = "⚔" if is_lizards else "☥"
+	badge_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	badge_lbl.vertical_alignment   = VERTICAL_ALIGNMENT_CENTER
+	badge_lbl.add_theme_font_size_override("font_size", 22)
+	badge_lbl.add_theme_color_override("font_color", faction_col)
+	badge_pc.add_child(badge_lbl)
+
+	# 2. Séparateur
 	var sep1 := Label.new()
 	sep1.text = "│"
-	sep1.add_theme_color_override("font_color", Color(0.28, 0.28, 0.40))
+	sep1.add_theme_color_override("font_color", Color(0.35, 0.30, 0.20, 0.6))
 	hb.add_child(sep1)
 
+	# 3. Nom + trait
 	var name_vb := VBoxContainer.new()
 	hb.add_child(name_vb)
 
 	var name_lbl := Label.new()
 	name_lbl.text = GameData.dirigeant_name
-	name_lbl.add_theme_font_size_override("font_size", 16)
-	name_lbl.add_theme_color_override("font_color", Color(0.90, 0.87, 0.80))
+	name_lbl.add_theme_font_size_override("font_size", 17)
+	name_lbl.add_theme_color_override("font_color", Color(0.92, 0.86, 0.68))
 	name_vb.add_child(name_lbl)
 
 	var trait_lbl := Label.new()
 	trait_lbl.text = PersonalitySystem.get_dominant().capitalize()
 	trait_lbl.add_theme_font_size_override("font_size", 11)
-	trait_lbl.add_theme_color_override("font_color", Color(0.50, 0.50, 0.64))
+	trait_lbl.add_theme_color_override("font_color", Color(0.55, 0.52, 0.38))
 	name_vb.add_child(trait_lbl)
 
+	# 4. Séparateur
 	var sep2 := Label.new()
 	sep2.text = "│"
-	sep2.add_theme_color_override("font_color", Color(0.28, 0.28, 0.40))
+	sep2.add_theme_color_override("font_color", Color(0.35, 0.30, 0.20, 0.6))
 	hb.add_child(sep2)
 
-	var stats_vb := VBoxContainer.new()
-	hb.add_child(stats_vb)
+	# 5. Badge pièces
+	var coins_pc := PanelContainer.new()
+	var coins_bg := StyleBoxFlat.new()
+	coins_bg.bg_color                   = Color(0.20, 0.16, 0.04, 0.85)
+	coins_bg.corner_radius_top_left     = 8
+	coins_bg.corner_radius_top_right    = 8
+	coins_bg.corner_radius_bottom_left  = 8
+	coins_bg.corner_radius_bottom_right = 8
+	coins_bg.content_margin_left        = 6.0
+	coins_bg.content_margin_right       = 6.0
+	coins_pc.add_theme_stylebox_override("panel", coins_bg)
+	hb.add_child(coins_pc)
 
 	var coins_lbl := Label.new()
-	coins_lbl.text = "💰 %d" % GameData.coins
-	coins_lbl.add_theme_font_size_override("font_size", 13)
+	coins_lbl.text = "🪙 %d" % GameData.coins
+	coins_lbl.add_theme_font_size_override("font_size", 14)
 	coins_lbl.add_theme_color_override("font_color", Color(0.96, 0.82, 0.22))
-	stats_vb.add_child(coins_lbl)
+	coins_pc.add_child(coins_lbl)
+
+	# 6. Badge réputation
+	var rep_pc := PanelContainer.new()
+	var rep_bg := StyleBoxFlat.new()
+	rep_bg.bg_color                   = Color(0.08, 0.12, 0.22, 0.85)
+	rep_bg.corner_radius_top_left     = 8
+	rep_bg.corner_radius_top_right    = 8
+	rep_bg.corner_radius_bottom_left  = 8
+	rep_bg.corner_radius_bottom_right = 8
+	rep_pc.add_theme_stylebox_override("panel", rep_bg)
+	hb.add_child(rep_pc)
 
 	var rep_lbl := Label.new()
 	rep_lbl.text = "⭐ %d rép." % GameData.reputation
-	rep_lbl.add_theme_font_size_override("font_size", 13)
-	rep_lbl.add_theme_color_override("font_color", Color(0.62, 0.72, 0.96))
-	stats_vb.add_child(rep_lbl)
+	rep_lbl.add_theme_font_size_override("font_size", 14)
+	rep_lbl.add_theme_color_override("font_color", Color(0.72, 0.80, 0.98))
+	rep_pc.add_child(rep_lbl)
+
+	# 7. Icône social placeholder
+	var social_lbl := Label.new()
+	social_lbl.text = "👥"
+	social_lbl.add_theme_font_size_override("font_size", 20)
+	social_lbl.add_theme_color_override("font_color", Color(0.55, 0.55, 0.70, 0.8))
+	hb.add_child(social_lbl)
 
 func _build_bottom_nav() -> void:
 	var panel := PanelContainer.new()
 	panel.anchor_left   = 0.0
-	panel.anchor_top    = 0.84
+	panel.anchor_top    = 0.82
 	panel.anchor_right  = 1.0
 	panel.anchor_bottom = 1.0
 	var bg := StyleBoxFlat.new()
-	bg.bg_color              = Color(0.03, 0.03, 0.08, 0.94)
-	bg.corner_radius_top_left  = 18
-	bg.corner_radius_top_right = 18
+	bg.bg_color                    = Color(0.05, 0.03, 0.02, 0.97)
+	bg.corner_radius_top_left      = 22
+	bg.corner_radius_top_right     = 22
+	bg.content_margin_left         = 12.0
+	bg.content_margin_right        = 12.0
 	panel.add_theme_stylebox_override("panel", bg)
 	_ui_layer.add_child(panel)
-	_bottom_nav = panel
 
 	var hb := HBoxContainer.new()
 	hb.alignment = BoxContainer.ALIGNMENT_CENTER
-	hb.add_theme_constant_override("separation", 18)
+	hb.add_theme_constant_override("separation", 12)
 	panel.add_child(hb)
 
-	_nav_btn(hb, "Profil",    false, _on_profil)
-	_nav_btn(hb, "Codex",     true,  func(): pass)
-	_nav_btn(hb, "Combattre", false, _on_combat)
+	# Bouton 1 : RÉPUTATION
+	var btn_rep := Button.new()
+	btn_rep.text = "🛡\nRÉPUTATION"
+	btn_rep.custom_minimum_size = Vector2(190.0, 80.0)
+	btn_rep.add_theme_font_size_override("font_size", 13)
+	_style_btn(btn_rep, Color(0.10, 0.08, 0.04), Color(0.18, 0.14, 0.07))
+	btn_rep.pressed.connect(_on_profil)
+	hb.add_child(btn_rep)
+
+	# Bouton 2 : JOUEZ (mis en avant)
+	var btn_play := Button.new()
+	btn_play.text = "⚔\nJOUEZ"
+	btn_play.custom_minimum_size = Vector2(220.0, 92.0)
+	btn_play.add_theme_font_size_override("font_size", 17)
+	btn_play.add_theme_color_override("font_color", Color(0.95, 0.85, 0.50))
+	_style_btn(btn_play, Color(0.22, 0.14, 0.04), Color(0.36, 0.24, 0.06))
+	btn_play.pressed.connect(_on_combat)
+	hb.add_child(btn_play)
+
+	# Bouton 3 : FACTIONS (grisé / disabled)
+	var btn_fac := Button.new()
+	btn_fac.text = "🏰\nFACTIONS"
+	btn_fac.custom_minimum_size = Vector2(190.0, 80.0)
+	btn_fac.add_theme_font_size_override("font_size", 13)
+	btn_fac.add_theme_color_override("font_color", Color(0.40, 0.38, 0.35))
+	_style_btn(btn_fac, Color(0.06, 0.05, 0.04), Color(0.06, 0.05, 0.04))
+	btn_fac.disabled = true
+	btn_fac.pressed.connect(func(): pass)
+	hb.add_child(btn_fac)
+
+	_bottom_nav = panel
 
 func _build_back_btn() -> void:
 	var btn := Button.new()
@@ -707,38 +835,93 @@ func _spawn_camp() -> void:
 	]:
 		_make_campfire(pos)
 
-	# Bannières — encadrent l'entrée du camp (z≈9)
+	# Bannières — encadrent l'entrée du camp
 	for pos: Vector3 in [
 		Vector3(-4.5, 0.0, 9.0), Vector3( 4.5, 0.0, 9.0),
 		Vector3( 0.0, 0.0, 11.8),
 	]:
 		_make_banner(pos, col)
 
+	# Caisses — devant le camp à gauche
+	for pos: Vector3 in [
+		Vector3(-4.2, 0.0, 8.2), Vector3(-3.0, 0.0, 8.6),
+	]:
+		_make_crate(pos)
+
+	# Tonneaux — devant le camp à droite
+	for pos: Vector3 in [
+		Vector3( 3.6, 0.0, 8.3), Vector3( 2.8, 0.0, 8.8),
+		Vector3( 3.2, 0.0, 8.1),
+	]:
+		_make_barrel(pos)
+
+	# Torches sur pied — encadrent le camp
+	for pos: Vector3 in [
+		Vector3(-4.8, 0.0,  8.0), Vector3( 4.8, 0.0,  8.0),
+		Vector3(-4.8, 0.0, 12.0), Vector3( 4.8, 0.0, 12.0),
+	]:
+		_make_torch_stand(pos)
+
+	# Palissade arrière — ligne de pieux derrière les tentes
+	_make_palisade_row(Vector3(-5.0, 0.0, 12.8), 11, 1.0, true)
+
 func _make_tent(pos: Vector3, faction_col: Color) -> void:
 	var root := Node3D.new()
 	root.position = pos
 
+	# Corps de la tente — PrismMesh plus haut et élancé
 	var tent := MeshInstance3D.new()
 	var prism := PrismMesh.new()
-	prism.size = Vector3(2.4, 1.9, 2.8)
+	prism.size = Vector3(2.2, 2.2, 3.0)
 	tent.mesh = prism
-	tent.position = Vector3(0.0, 0.95, 0.0)
-	var mat := StandardMaterial3D.new()
-	mat.albedo_color = faction_col.lerp(Color(0.07, 0.06, 0.04), 0.72)
-	mat.roughness = 0.92
-	tent.material_override = mat
+	tent.position = Vector3(0.0, 1.1, 0.0)
+	var tent_mat := StandardMaterial3D.new()
+	tent_mat.albedo_color = faction_col.lerp(Color(0.06, 0.05, 0.03), 0.70)
+	tent_mat.roughness    = 0.93
+	tent.material_override = tent_mat
 	root.add_child(tent)
 
-	# Bande décorative sur la tente
-	var band := MeshInstance3D.new()
-	var bm := BoxMesh.new()
-	bm.size = Vector3(2.42, 0.12, 0.06)
-	band.mesh = bm
-	band.position = Vector3(0.0, 0.85, 1.41)
-	var band_mat := StandardMaterial3D.new()
-	band_mat.albedo_color = faction_col.lerp(Color(0.0, 0.0, 0.0), 0.3)
-	band.material_override = band_mat
-	root.add_child(band)
+	# Bandes décoratives (2 bandes horizontales sur le côté avant)
+	for band_y: float in [1.05, 0.42]:
+		var band := MeshInstance3D.new()
+		var bm := BoxMesh.new()
+		bm.size = Vector3(2.22, 0.10, 0.05)
+		band.mesh = bm
+		band.position = Vector3(0.0, band_y, 1.51)
+		var band_mat := StandardMaterial3D.new()
+		band_mat.albedo_color = faction_col.lerp(Color(0.65, 0.55, 0.20), 0.45)
+		band_mat.roughness    = 0.80
+		band.material_override = band_mat
+		root.add_child(band)
+
+	# Pique au sommet — métal doré
+	var spike := MeshInstance3D.new()
+	var spike_m := CylinderMesh.new()
+	spike_m.top_radius    = 0.0
+	spike_m.bottom_radius = 0.055
+	spike_m.height        = 0.55
+	spike.mesh = spike_m
+	spike.position = Vector3(0.0, 2.48, 0.0)
+	var spike_mat := StandardMaterial3D.new()
+	spike_mat.albedo_color = Color(0.80, 0.68, 0.18)
+	spike_mat.metallic     = 0.75
+	spike_mat.roughness    = 0.22
+	spike_mat.emission_enabled = true
+	spike_mat.emission     = Color(0.70, 0.56, 0.10) * 0.30
+	spike.material_override = spike_mat
+	root.add_child(spike)
+
+	# Barre horizontale avant (auvent)
+	var beam := MeshInstance3D.new()
+	var beam_m := BoxMesh.new()
+	beam_m.size = Vector3(2.24, 0.06, 0.06)
+	beam.mesh = beam_m
+	beam.position = Vector3(0.0, 1.20, 1.52)
+	var beam_mat := StandardMaterial3D.new()
+	beam_mat.albedo_color = Color(0.24, 0.16, 0.08)
+	beam_mat.roughness    = 0.92
+	beam.material_override = beam_mat
+	root.add_child(beam)
 
 	add_child(root)
 
@@ -834,6 +1017,145 @@ func _make_banner(pos: Vector3, faction_col: Color) -> void:
 	root.add_child(tip)
 
 	add_child(root)
+
+func _make_crate(pos: Vector3) -> void:
+	var root := Node3D.new()
+	root.position = pos
+	var crate_mat := StandardMaterial3D.new()
+	crate_mat.albedo_color = Color(0.28, 0.18, 0.09)
+	crate_mat.roughness    = 0.95
+
+	# Caisse du bas
+	var c1 := MeshInstance3D.new()
+	var m1 := BoxMesh.new()
+	m1.size = Vector3(0.82, 0.56, 0.78)
+	c1.mesh = m1; c1.position = Vector3(0.0, 0.28, 0.0)
+	c1.material_override = crate_mat
+	root.add_child(c1)
+
+	# Caisse du dessus (légèrement décalée)
+	var c2 := MeshInstance3D.new()
+	var m2 := BoxMesh.new()
+	m2.size = Vector3(0.68, 0.52, 0.64)
+	c2.mesh = m2; c2.position = Vector3(0.10, 0.84, 0.06)
+	c2.rotation_degrees = Vector3(0.0, 14.0, 0.0)
+	c2.material_override = crate_mat
+	root.add_child(c2)
+
+	# Ferrures (2 barres croisées sur la façade)
+	var iron_mat := StandardMaterial3D.new()
+	iron_mat.albedo_color = Color(0.20, 0.20, 0.22); iron_mat.metallic = 0.55; iron_mat.roughness = 0.50
+	for angle: float in [-30.0, 30.0]:
+		var bar := MeshInstance3D.new()
+		var bm  := BoxMesh.new()
+		bm.size = Vector3(0.04, 0.62, 0.03)
+		bar.mesh = bm; bar.position = Vector3(0.0, 0.28, 0.40)
+		bar.rotation_degrees = Vector3(0.0, 0.0, angle)
+		bar.material_override = iron_mat
+		root.add_child(bar)
+
+	add_child(root)
+
+func _make_barrel(pos: Vector3) -> void:
+	var root := Node3D.new()
+	root.position = pos
+	var wood_mat := StandardMaterial3D.new()
+	wood_mat.albedo_color = Color(0.22, 0.14, 0.07); wood_mat.roughness = 0.93
+
+	var body := MeshInstance3D.new()
+	var bm   := CylinderMesh.new()
+	bm.top_radius = 0.23; bm.bottom_radius = 0.26; bm.height = 0.58
+	body.mesh = bm; body.position = Vector3(0.0, 0.29, 0.0)
+	body.material_override = wood_mat
+	root.add_child(body)
+
+	# Cerceaux en fer
+	var iron_mat := StandardMaterial3D.new()
+	iron_mat.albedo_color = Color(0.18, 0.18, 0.20); iron_mat.metallic = 0.45; iron_mat.roughness = 0.55
+	for ring_y: float in [0.10, 0.29, 0.48]:
+		var ring := MeshInstance3D.new()
+		var rm   := CylinderMesh.new()
+		rm.top_radius = 0.27; rm.bottom_radius = 0.27; rm.height = 0.04
+		ring.mesh = rm; ring.position = Vector3(0.0, ring_y, 0.0)
+		ring.material_override = iron_mat
+		root.add_child(ring)
+
+	add_child(root)
+
+func _make_torch_stand(pos: Vector3) -> void:
+	var root := Node3D.new()
+	root.position = pos
+
+	var iron_mat := StandardMaterial3D.new()
+	iron_mat.albedo_color = Color(0.16, 0.16, 0.18); iron_mat.metallic = 0.70; iron_mat.roughness = 0.45
+
+	# Poteau
+	var pole := MeshInstance3D.new()
+	var pm   := CylinderMesh.new()
+	pm.top_radius = 0.025; pm.bottom_radius = 0.035; pm.height = 1.8
+	pole.mesh = pm; pole.position = Vector3(0.0, 0.9, 0.0)
+	pole.material_override = iron_mat
+	root.add_child(pole)
+
+	# Coupe/vasque
+	var bowl := MeshInstance3D.new()
+	var bm   := CylinderMesh.new()
+	bm.top_radius = 0.19; bm.bottom_radius = 0.08; bm.height = 0.22
+	bowl.mesh = bm; bowl.position = Vector3(0.0, 1.84, 0.0)
+	bowl.material_override = iron_mat
+	root.add_child(bowl)
+
+	# Flamme
+	var flame := MeshInstance3D.new()
+	var fm    := SphereMesh.new()
+	fm.radius = 0.14; fm.height = 0.36
+	flame.mesh = fm; flame.position = Vector3(0.0, 2.10, 0.0)
+	var flame_mat := StandardMaterial3D.new()
+	flame_mat.albedo_color     = Color(1.0, 0.50, 0.0)
+	flame_mat.emission_enabled = true
+	flame_mat.emission         = Color(1.0, 0.38, 0.0) * 1.6
+	flame.material_override = flame_mat
+	root.add_child(flame)
+
+	# Lumière
+	var light := OmniLight3D.new()
+	light.position    = Vector3(0.0, 2.15, 0.0)
+	light.light_color  = Color(1.0, 0.45, 0.08)
+	light.light_energy = 2.0
+	light.omni_range   = 3.5
+	root.add_child(light)
+
+	add_child(root)
+
+func _make_palisade_row(start: Vector3, count: int, spacing: float, along_x: bool) -> void:
+	var wood_mat := StandardMaterial3D.new()
+	wood_mat.albedo_color = Color(0.20, 0.13, 0.07); wood_mat.roughness = 0.97
+	var tip_mat := StandardMaterial3D.new()
+	tip_mat.albedo_color = Color(0.26, 0.17, 0.09); tip_mat.roughness = 0.96
+
+	for i: int in range(count):
+		var stake_h: float = 1.2 if i % 2 == 0 else 1.0
+		var offset: Vector3 = Vector3(float(i) * spacing, 0.0, 0.0) if along_x else Vector3(0.0, 0.0, float(i) * spacing)
+		var pos: Vector3 = start + offset
+
+		var root := Node3D.new()
+		root.position = pos
+
+		var body := MeshInstance3D.new()
+		var bm   := BoxMesh.new()
+		bm.size = Vector3(0.17, stake_h, 0.17)
+		body.mesh = bm; body.position = Vector3(0.0, stake_h * 0.5, 0.0)
+		body.material_override = wood_mat
+		root.add_child(body)
+
+		var tip := MeshInstance3D.new()
+		var tm  := CylinderMesh.new()
+		tm.top_radius = 0.0; tm.bottom_radius = 0.10; tm.height = 0.30
+		tip.mesh = tm; tip.position = Vector3(0.0, stake_h + 0.15, 0.0)
+		tip.material_override = tip_mat
+		root.add_child(tip)
+
+		add_child(root)
 
 # ── Armes Hub ─────────────────────────────────────────────────────────────────
 func _add_hub_weapon(root: Node3D, unit_type: int, faction_col: Color) -> void:
