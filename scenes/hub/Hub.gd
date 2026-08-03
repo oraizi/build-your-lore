@@ -75,15 +75,20 @@ func _build_ui() -> void:
 	_profile_lbl.add_theme_color_override("font_color", Color(0.7, 0.7, 0.75))
 	vb.add_child(_profile_lbl)
 
-	var spacer := Control.new()
-	spacer.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	vb.add_child(spacer)
-
+	# Bouton ancré en bas de l'écran, hors du VBox
 	_play_btn = Button.new()
-	_play_btn.text = "⚔  Lancer une bataille"
+	_play_btn.text = "Lancer une bataille"
 	_play_btn.custom_minimum_size = Vector2(0.0, 58.0)
+	_play_btn.anchor_left   = 0.0
+	_play_btn.anchor_right  = 1.0
+	_play_btn.anchor_top    = 1.0
+	_play_btn.anchor_bottom = 1.0
+	_play_btn.offset_left   = 24.0
+	_play_btn.offset_right  = -24.0
+	_play_btn.offset_top    = -82.0
+	_play_btn.offset_bottom = -24.0
 	_play_btn.pressed.connect(_on_play_pressed)
-	vb.add_child(_play_btn)
+	add_child(_play_btn)
 
 func _lbl(text: String, size: int, color: Color) -> Label:
 	var l := Label.new()
