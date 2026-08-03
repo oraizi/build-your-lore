@@ -1,7 +1,8 @@
 extends CanvasLayer
 
-var _dilemma_idx: int = 0
-var _content_vb:  VBoxContainer
+var _dilemma_idx:  int = 0
+var _content_vb:   VBoxContainer
+var _name_edit:    LineEdit
 
 func _ready() -> void:
 	for key: String in PersonalitySystem.traits:
@@ -94,7 +95,7 @@ func _show_dilemma() -> void:
 		btn.add_theme_color_override("font_color", Color(0.90, 0.88, 0.85))
 		_style_btn(btn, colors[i] * 0.65, colors[i])
 		var delta: Dictionary = c.get("delta", {})
-		btn.pressed.connect(func(): _on_dilemma_choice(delta))
+		btn.pressed.connect(_on_dilemma_choice.bind(delta))
 		_content_vb.add_child(btn)
 
 func _on_dilemma_choice(delta: Dictionary) -> void:
@@ -121,12 +122,12 @@ func _show_name_input() -> void:
 
 	_content_vb.add_child(_spacer(16.0))
 
-	var le: LineEdit = LineEdit.new()
-	le.placeholder_text = "Votre nom…"
-	le.custom_minimum_size = Vector2(480.0, 58.0)
-	le.add_theme_font_size_override("font_size", 18)
-	le.alignment = HORIZONTAL_ALIGNMENT_CENTER
-	_content_vb.add_child(le)
+	_name_edit = LineEdit.new()
+	_name_edit.placeholder_text = "Votre nom…"
+	_name_edit.custom_minimum_size = Vector2(480.0, 58.0)
+	_name_edit.add_theme_font_size_override("font_size", 18)
+	_name_edit.alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_content_vb.add_child(_name_edit)
 
 	_content_vb.add_child(_spacer(16.0))
 
@@ -135,12 +136,13 @@ func _show_name_input() -> void:
 	btn.custom_minimum_size = Vector2(280.0, 52.0)
 	btn.add_theme_font_size_override("font_size", 16)
 	_style_btn(btn, Color(0.12, 0.26, 0.54), Color(0.18, 0.38, 0.76))
-	btn.pressed.connect(func():
-		var n: String = le.text.strip_edges()
-		GameData.dirigeant_name = n if n.length() > 0 else "Dirigeant"
-		_show_faction_choice()
-	)
+	btn.pressed.connect(_on_name_confirmed)
 	_content_vb.add_child(btn)
+
+func _on_name_confirmed() -> void:
+	var n: String = _name_edit.text.strip_edges() if _name_edit != null else ""
+	GameData.dirigeant_name = n if n.length() > 0 else "Dirigeant"
+	_show_faction_choice()
 
 # ── Step 5 : Choix de faction ──────────────────────────────────────────
 func _show_faction_choice() -> void:
@@ -168,7 +170,7 @@ func _show_faction_choice() -> void:
 	btn_l.add_theme_font_size_override("font_size", 18)
 	btn_l.add_theme_color_override("font_color", Color(0.13, 0.77, 0.37))
 	_style_btn(btn_l, Color(0.05, 0.22, 0.10), Color(0.08, 0.35, 0.17))
-	btn_l.pressed.connect(func(): _finish("lizards"))
+	btn_l.pressed.connect(_finish.bind("lizards"))
 	hb.add_child(btn_l)
 
 	var btn_e: Button = Button.new()
@@ -177,7 +179,7 @@ func _show_faction_choice() -> void:
 	btn_e.add_theme_font_size_override("font_size", 18)
 	btn_e.add_theme_color_override("font_color", Color(0.96, 0.62, 0.04))
 	_style_btn(btn_e, Color(0.28, 0.16, 0.02), Color(0.45, 0.26, 0.04))
-	btn_e.pressed.connect(func(): _finish("egypt"))
+	btn_e.pressed.connect(_finish.bind("egypt"))
 	hb.add_child(btn_e)
 
 	_content_vb.add_child(_spacer(16.0))

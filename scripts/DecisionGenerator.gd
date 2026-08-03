@@ -164,12 +164,12 @@ const POOL: Array = [
 	},
 ]
 
-func generate(units: Array, dom_trait: String, _morale: float) -> Array:
-	var available_terrain: Array = _terrain_near_front(units)
+func generate(units: Array[Dictionary], dom_trait: String, _morale: float) -> Array[Dictionary]:
+	var available_terrain: Array[int] = _terrain_near_front(units)
 
-	var off_pool: Array = []
-	var tac_pool: Array = []
-	var def_pool: Array = []
+	var off_pool: Array[Dictionary] = []
+	var tac_pool: Array[Dictionary] = []
+	var def_pool: Array[Dictionary] = []
 
 	for choice: Dictionary in POOL:
 		var req: int = int(choice.get("terrain_req", -1))
@@ -180,13 +180,13 @@ func generate(units: Array, dom_trait: String, _morale: float) -> Array:
 			"tactical":  tac_pool.append(choice)
 			"defensive": def_pool.append(choice)
 
-	var result: Array = []
+	var result: Array[Dictionary] = []
 	result.append(_pick_weighted(off_pool, dom_trait))
 	result.append(_pick_weighted(tac_pool, dom_trait))
 	result.append(_pick_weighted(def_pool, dom_trait))
 	return result
 
-func _pick_weighted(pool: Array, dom: String) -> Dictionary:
+func _pick_weighted(pool: Array[Dictionary], dom: String) -> Dictionary:
 	if pool.is_empty():
 		return {
 			"id": "hold", "type": "tactical",
@@ -210,7 +210,7 @@ func _pick_weighted(pool: Array, dom: String) -> Dictionary:
 			return c
 	return pool[pool.size() - 1]
 
-func _terrain_near_front(units: Array) -> Array:
+func _terrain_near_front(units: Array[Dictionary]) -> Array[int]:
 	var min_row: int = GameConstants.GRID_ROWS
 	for u: Dictionary in units:
 		if bool(u.get("alive", false)):
@@ -218,7 +218,7 @@ func _terrain_near_front(units: Array) -> Array:
 	if min_row == GameConstants.GRID_ROWS:
 		min_row = 7
 
-	var types: Array = []
+	var types: Array[int] = []
 	var row_start: int = maxi(0, min_row - 3)
 	var row_end: int   = mini(GameConstants.GRID_ROWS, min_row + 2)
 	for row: int in range(row_start, row_end):

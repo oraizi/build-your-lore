@@ -36,8 +36,8 @@ func resolve(p_units: Array, o_units: Array,
 	var p_mod: float = float(p_choice.get("morale_mod", 0.0))
 	var o_mod: float = float(o_choice.get("morale_mod", 0.0))
 
-	var p_casualties: Array = []
-	var o_casualties: Array = []
+	var p_casualties: Array[String] = []
+	var o_casualties: Array[String] = []
 
 	if player_wins:
 		o_casualties = _pick_casualties(o_units, randi_range(1, severity))
@@ -80,8 +80,8 @@ func resolve(p_units: Array, o_units: Array,
 		"log":          entries,
 	}
 
-func _pick_casualties(units: Array, count: int) -> Array:
-	var alive_ids: Array = []
+func _pick_casualties(units: Array[Dictionary], count: int) -> Array[String]:
+	var alive_ids: Array[String] = []
 	for u: Dictionary in units:
 		if bool(u.get("alive", false)):
 			if int(u.get("type", 0)) != GameConstants.UnitType.LEADER:
@@ -89,10 +89,10 @@ func _pick_casualties(units: Array, count: int) -> Array:
 	alive_ids.shuffle()
 	return alive_ids.slice(0, mini(count, alive_ids.size()))
 
-func apply_choice(units: Array, choice: Dictionary, is_player: bool) -> Array:
+func apply_choice(units: Array[Dictionary], choice: Dictionary, is_player: bool) -> Array[Dictionary]:
 	var y_dir: int = 1 if is_player else -1
 	var groups: Array = choice.get("groups", [])
-	var result: Array = []
+	var result: Array[Dictionary] = []
 
 	for u: Dictionary in units:
 		var nu: Dictionary = u.duplicate()

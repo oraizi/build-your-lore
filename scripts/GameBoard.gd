@@ -4,7 +4,7 @@ extends Node3D
 @onready var units_container : Node3D   = $Units
 @onready var camera          : Camera3D = $Camera3D
 
-var unit_nodes : Dictionary = {}
+var unit_nodes : Dictionary[String, Node3D] = {}
 
 func _ready() -> void:
 	_setup_camera()

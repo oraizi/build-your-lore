@@ -7,15 +7,15 @@ var _carousel_idx: int = -1
 var _info_panel:  Control = null
 var _panel_title: Label   = null
 var _panel_desc:  Label   = null
-var _panel_dots:  Array   = []
+var _panel_dots:  Array[Label]   = []
 var _bottom_nav:  Control = null
 
 var _touch_start_x: float = -1.0
 
 # { int → Array of MeshInstance3D }
-var _meshes_by_type: Dictionary = {}
+var _meshes_by_type: Dictionary[int, Array] = {}
 # { instance_id → Dictionary{albedo, emission, emission_enabled} }
-var _mat_store: Dictionary = {}
+var _mat_store: Dictionary[int, Dictionary] = {}
 
 const TYPE_NAMES: Dictionary = {
 	0: "Dirigeant",

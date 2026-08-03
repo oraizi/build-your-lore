@@ -1,9 +1,9 @@
 extends Node
 
 signal phase_changed(phase: String)
-signal turn_ended(result: Dictionary)
+signal turn_ended(result: Dictionary[String, Variant])
 signal game_over(winner: String)
-signal opponent_choice_needed
+signal opponent_choice_needed()
 
 enum Phase { DECISION, REVEAL, COMBAT }
 
@@ -17,15 +17,15 @@ var opponent_faction: String = "egypt"
 var player_moral: float = 75.0
 var opponent_moral: float = 80.0
 
-var player_units: Array = []
-var opponent_units: Array = []
+var player_units: Array[Dictionary] = []
+var opponent_units: Array[Dictionary] = []
 
-var player_choices: Array = []
-var opponent_choices: Array = []
+var player_choices: Array[Dictionary] = []
+var opponent_choices: Array[Dictionary] = []
 var player_selected_idx: int = -1
 var opponent_selected_idx: int = -1
 
-var last_result: Dictionary = {}
+var last_result: Dictionary[String, Variant] = {}
 var is_game_over: bool = false
 var winner: String = ""
 
@@ -33,6 +33,12 @@ func _ready() -> void:
 	_init_units()
 	_generate_choices()
 	timer_active = true
+
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_APPLICATION_PAUSED:
+		Engine.max_fps = 1
+	elif what == NOTIFICATION_APPLICATION_RESUMED:
+		Engine.max_fps = 60
 
 func _process(delta: float) -> void:
 	if current_phase == Phase.DECISION and timer_active:
@@ -47,8 +53,8 @@ func _init_units() -> void:
 	player_units   = _create_army(player_faction, true)
 	opponent_units = _create_army(opponent_faction, false)
 
-func _create_army(faction: String, is_player: bool) -> Array:
-	var units: Array = []
+func _create_army(faction: String, is_player: bool) -> Array[Dictionary]:
+	var units: Array[Dictionary] = []
 	var id_prefix: String = "P" if is_player else "O"
 	var idx: int = 0
 

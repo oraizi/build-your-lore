@@ -14,7 +14,7 @@ var _dilemma_idx:      int = 0
 
 var _choice_panel:   Control
 var _flavor_label:   Label
-var _choice_btn_refs: Array = []   # [[Button, "choice_type"], ...]
+var _choice_btn_refs: Array[Array] = []   # [[Button, "choice_type"], ...]
 var _opponent_panel: Control
 var _reveal_panel:   Control
 var _reveal_text:    Label
@@ -170,7 +170,7 @@ func _advance_dilemma() -> void:
 		][i]
 		_style_btn(btn, col * 0.65, col * 1.0)
 		var delta: Dictionary = c.get("delta", {})
-		btn.pressed.connect(func(): _on_dilemma_choice(delta))
+		btn.pressed.connect(_on_dilemma_choice.bind(delta))
 		vb.add_child(btn)
 
 func _on_dilemma_choice(delta: Dictionary) -> void:
@@ -227,9 +227,9 @@ func _add_choice_btn(parent: HBoxContainer, choice: String, col: Color) -> void:
 	btn.custom_minimum_size = Vector2(168.0, 52.0)
 	btn.add_theme_font_size_override("font_size", 14)
 	_style_btn(btn, col * 0.55, col * 0.88)
-	btn.mouse_entered.connect(func(): _flavor_label.text = PersonalitySystem.flavor_order(choice))
-	btn.mouse_exited.connect(func(): _flavor_label.text = "")
-	btn.pressed.connect(func(): GameManager.select_choice(choice))
+	btn.mouse_entered.connect(_flavor_label.set.bind("text", PersonalitySystem.flavor_order(choice)))
+	btn.mouse_exited.connect(_flavor_label.set.bind("text", ""))
+	btn.pressed.connect(GameManager.select_choice.bind(choice))
 	parent.add_child(btn)
 	_choice_btn_refs.append([btn, choice])
 
@@ -271,7 +271,7 @@ func _add_opp_btn(parent: HBoxContainer, txt: String, choice: String, col: Color
 	btn.custom_minimum_size = Vector2(158.0, 52.0)
 	btn.add_theme_font_size_override("font_size", 15)
 	_style_btn(btn, col * 0.55, col * 0.88)
-	btn.pressed.connect(func(): GameManager.select_opponent_choice(choice))
+	btn.pressed.connect(GameManager.select_opponent_choice.bind(choice))
 	parent.add_child(btn)
 
 # ── Reveal panel ───────────────────────────────────────────────────
