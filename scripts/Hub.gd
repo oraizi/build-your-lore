@@ -39,8 +39,8 @@ const CAROUSEL_ORDER: Array = [4, 2, 0, 1, 3]
 # Overview : légère plongée pour voir tous les rangs (front→back)
 # Vue d'ensemble : caméra en plongée modérée, portrait → profondeur sur Z
 # Reculée et plus haute pour exposer toute la plaine en portrait
-const CAM_OV_POS: Vector3 = Vector3(0.0, 13.0, -16.0)
-const CAM_OV_ROT: Vector3 = Vector3(-30.0, 180.0, 0.0)
+const CAM_OV_POS: Vector3 = Vector3(0.0, 9.0, -5.0)
+const CAM_OV_ROT: Vector3 = Vector3(-48.0, 180.0, 0.0)
 
 # Zoom par groupe — X centré sur le groupe, Z calculé pour que le groupe
 # apparaisse au centre de l'écran portrait.
