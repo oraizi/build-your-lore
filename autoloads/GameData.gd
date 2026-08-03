@@ -34,7 +34,7 @@ func load_save() -> bool:
 		return false
 	var txt := f.get_as_text()
 	f.close()
-	var result := JSON.parse_string(txt)
+	var result: Variant = JSON.parse_string(txt)
 	if not result is Dictionary:
 		return false
 	var data: Dictionary = result
