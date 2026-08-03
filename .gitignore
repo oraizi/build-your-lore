@@ -49,3 +49,8 @@ Thumbs.db
 .idea/
 .vscode/
 *.swp
+
+# Claude Code / tooling
+.claude/
+.maestro/
+skills-lock.json
