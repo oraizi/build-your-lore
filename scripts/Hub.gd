@@ -36,43 +36,44 @@ const TYPE_DESCS: Dictionary = {
 const CAROUSEL_ORDER: Array = [4, 2, 0, 1, 3]
 
 # Overview : légère plongée pour voir tous les rangs (front→back)
-const CAM_OV_POS: Vector3 = Vector3(0.0, 14.0, -6.0)
-const CAM_OV_ROT: Vector3 = Vector3(-50.0, 180.0, 0.0)
+# Vue d'ensemble : caméra en plongée modérée, portrait → profondeur sur Z
+const CAM_OV_POS: Vector3 = Vector3(0.0, 10.0, -7.0)
+const CAM_OV_ROT: Vector3 = Vector3(-36.0, 180.0, 0.0)
 
-# Zoom sur chaque groupe — caméra devant le groupe, légèrement surélevée
-# Les unités apparaissent dans le tiers supérieur de l'écran (au-dessus du panneau)
+# Zoom par groupe — X étroit (portrait), décalé en Z pour chaque groupe
 const CAM_ZOOM: Dictionary = {
-	4: {"pos": Vector3(-7.0, 5.0, -3.0), "rot": Vector3(-32.0, 180.0, 0.0)},  # Fantassins
-	2: {"pos": Vector3(-5.0, 5.0,  0.0), "rot": Vector3(-32.0, 180.0, 0.0)},  # Archers
-	0: {"pos": Vector3( 0.0, 5.0,  4.0), "rot": Vector3(-32.0, 180.0, 0.0)},  # Dirigeant
-	1: {"pos": Vector3( 5.0, 5.0,  0.0), "rot": Vector3(-32.0, 180.0, 0.0)},  # Guerriers
-	3: {"pos": Vector3( 7.0, 5.0, -3.0), "rot": Vector3(-32.0, 180.0, 0.0)},  # Guérisseurs
+	4: {"pos": Vector3(-2.0, 5.0, -2.0), "rot": Vector3(-30.0, 180.0, 0.0)},  # Fantassins  (avant-gauche)
+	3: {"pos": Vector3( 2.0, 5.0, -2.0), "rot": Vector3(-30.0, 180.0, 0.0)},  # Guérisseurs (avant-droite)
+	2: {"pos": Vector3(-2.0, 5.0,  1.5), "rot": Vector3(-30.0, 180.0, 0.0)},  # Archers     (milieu-gauche)
+	1: {"pos": Vector3( 2.0, 5.0,  1.5), "rot": Vector3(-30.0, 180.0, 0.0)},  # Guerriers   (milieu-droite)
+	0: {"pos": Vector3( 0.0, 5.0,  4.0), "rot": Vector3(-30.0, 180.0, 0.0)},  # Dirigeant   (arrière-centre)
 }
 
 const PARADE_FORMATION: Array = [
-	# ── Rang avant — Fantassins ×9 (gauche) + Guérisseurs ×2 (droite) ─
-	{"type": 4, "x": -8.0, "z": 0.0},
-	{"type": 4, "x": -6.0, "z": 0.0},
-	{"type": 4, "x": -4.0, "z": 0.0},
-	{"type": 4, "x": -8.0, "z": 1.6},
-	{"type": 4, "x": -6.0, "z": 1.6},
-	{"type": 4, "x": -4.0, "z": 1.6},
-	{"type": 4, "x": -8.0, "z": 3.2},
-	{"type": 4, "x": -6.0, "z": 3.2},
-	{"type": 4, "x": -4.0, "z": 3.2},
-	{"type": 3, "x":  5.0, "z": 0.8},
-	{"type": 3, "x":  7.0, "z": 0.8},
-	# ── Rang milieu — Archers ×4 (gauche) + Guerriers ×4 (droite) ────
-	{"type": 2, "x": -6.0, "z": 5.0},
-	{"type": 2, "x": -4.0, "z": 5.0},
-	{"type": 2, "x": -6.0, "z": 6.6},
-	{"type": 2, "x": -4.0, "z": 6.6},
-	{"type": 1, "x":  4.0, "z": 5.0},
-	{"type": 1, "x":  6.0, "z": 5.0},
-	{"type": 1, "x":  4.0, "z": 6.6},
-	{"type": 1, "x":  6.0, "z": 6.6},
-	# ── Rang arrière — Dirigeant ×1 (centre) ─────────────────────────
-	{"type": 0, "x":  0.0, "z": 9.0},
+	# Portrait : X étroit (±3), profondeur sur Z  ─────────────────────
+	# Rang avant — Fantassins ×9 (gauche) + Guérisseurs ×2 (droite)
+	{"type": 4, "x": -3.0, "z": 0.0},
+	{"type": 4, "x": -2.0, "z": 0.0},
+	{"type": 4, "x": -1.0, "z": 0.0},
+	{"type": 4, "x": -3.0, "z": 1.4},
+	{"type": 4, "x": -2.0, "z": 1.4},
+	{"type": 4, "x": -1.0, "z": 1.4},
+	{"type": 4, "x": -3.0, "z": 2.8},
+	{"type": 4, "x": -2.0, "z": 2.8},
+	{"type": 4, "x": -1.0, "z": 2.8},
+	{"type": 3, "x":  1.5, "z": 0.6},
+	{"type": 3, "x":  2.5, "z": 0.6},
+	# Rang milieu — Archers ×4 (gauche) + Guerriers ×4 (droite)
+	{"type": 2, "x": -3.0, "z": 4.5},
+	{"type": 2, "x": -1.5, "z": 4.5},
+	{"type": 2, "x": -3.0, "z": 5.8},
+	{"type": 2, "x": -1.5, "z": 5.8},
+	{"type": 1, "x":  1.5, "z": 4.5},
+	{"type": 1, "x":  3.0, "z": 4.5},
+	{"type": 1, "x":  1.5, "z": 5.8},
+	{"type": 1, "x":  3.0, "z": 5.8},
+	# Rang arrière — Dirigeant ×1 (centre)
+	{"type": 0, "x":  0.0, "z": 7.5},
 ]
 
 func _ready() -> void:
@@ -112,9 +113,9 @@ func _setup_camera() -> void:
 func _spawn_floor() -> void:
 	var mi  := MeshInstance3D.new()
 	var pln := PlaneMesh.new()
-	pln.size         = Vector2(24.0, 16.0)
+	pln.size         = Vector2(12.0, 22.0)
 	mi.mesh          = pln
-	mi.position      = Vector3(0.0, -0.05, 4.5)
+	mi.position      = Vector3(0.0, -0.05, 5.5)
 	var mat          := StandardMaterial3D.new()
 	mat.albedo_color = Color(0.07, 0.07, 0.11)
 	mat.roughness    = 0.95
@@ -640,26 +641,25 @@ func _spawn_camp() -> void:
 	var faction: String = GameData.faction
 	var col: Color = GameConstants.FACTION_COLORS.get(faction, Color.WHITE)
 
-	# Tentes — derrière le dirigeant et sur les flancs
+	# Tentes — z=9 à 11.5, X contenu dans ±4 (portrait)
 	for pos: Vector3 in [
-		Vector3(-11.0, 0.0, 11.0), Vector3(-7.5, 0.0, 12.5),
-		Vector3(-3.5, 0.0, 11.5), Vector3( 2.5, 0.0, 12.0),
-		Vector3( 7.0, 0.0, 11.0), Vector3( 9.5, 0.0, 13.0),
-		Vector3(-9.5, 0.0, 14.0),
+		Vector3(-3.5, 0.0,  9.5), Vector3( 0.0, 0.0,  9.2),
+		Vector3( 3.0, 0.0,  9.5), Vector3(-2.0, 0.0, 11.0),
+		Vector3( 2.0, 0.0, 11.2), Vector3(-4.0, 0.0, 11.5),
+		Vector3( 3.8, 0.0, 11.0),
 	]:
 		_make_tent(pos, col)
 
-	# Feux de camp
+	# Feux de camp — entre les tentes
 	for pos: Vector3 in [
-		Vector3(-5.5, 0.0, 11.8), Vector3( 1.0, 0.0, 13.5),
-		Vector3( 5.5, 0.0, 12.5),
+		Vector3(-1.0, 0.0, 10.2), Vector3( 1.5, 0.0, 10.5),
 	]:
 		_make_campfire(pos)
 
-	# Bannières
+	# Bannières — encadrent l'entrée du camp (z≈9)
 	for pos: Vector3 in [
-		Vector3(-10.5, 0.0, 10.2), Vector3( 8.5, 0.0, 10.2),
-		Vector3(  0.0, 0.0, 10.8),
+		Vector3(-4.5, 0.0, 9.0), Vector3( 4.5, 0.0, 9.0),
+		Vector3( 0.0, 0.0, 11.8),
 	]:
 		_make_banner(pos, col)
 
