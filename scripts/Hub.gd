@@ -8,6 +8,7 @@ var _info_panel:  Control = null
 var _panel_title: Label   = null
 var _panel_desc:  Label   = null
 var _panel_dots:  Array   = []
+var _bottom_nav:  Control = null
 
 var _touch_start_x: float = -1.0
 
@@ -219,6 +220,8 @@ func _enter_zoom(idx: int) -> void:
 	_active_type  = CAROUSEL_ORDER[idx]
 	_tween_camera(CAM_ZOOM[_active_type]["pos"], CAM_ZOOM[_active_type]["rot"])
 	_dim_units()
+	if _bottom_nav != null:
+		_bottom_nav.visible = false
 	_show_type_panel()
 
 func _navigate(delta: int) -> void:
@@ -241,6 +244,8 @@ func _zoom_out() -> void:
 	_tween_camera(CAM_OV_POS, CAM_OV_ROT)
 	_restore_units()
 	_hide_type_panel()
+	if _bottom_nav != null:
+		_bottom_nav.visible = true
 
 func _tween_camera(to_pos: Vector3, to_rot: Vector3) -> void:
 	var tw := create_tween()
@@ -329,7 +334,7 @@ func _show_type_panel() -> void:
 	panel.anchor_left   = 0.0
 	panel.anchor_top    = 0.60
 	panel.anchor_right  = 1.0
-	panel.anchor_bottom = 0.84
+	panel.anchor_bottom = 1.0
 	var bg := StyleBoxFlat.new()
 	bg.bg_color                = Color(0.04, 0.04, 0.09, 0.97)
 	bg.corner_radius_top_left  = 20
@@ -337,7 +342,7 @@ func _show_type_panel() -> void:
 	bg.content_margin_left     = 22.0
 	bg.content_margin_right    = 22.0
 	bg.content_margin_top      = 14.0
-	bg.content_margin_bottom   = 14.0
+	bg.content_margin_bottom   = 20.0
 	panel.add_theme_stylebox_override("panel", bg)
 	_ui_layer.add_child(panel)
 	_info_panel = panel
@@ -387,18 +392,35 @@ func _show_type_panel() -> void:
 		dot_row.add_child(dot)
 		_panel_dots.append(dot)
 
-	# ── Row 4 : skins verrouillés ──
-	var lock_lbl := Label.new()
-	lock_lbl.text       = "🔒  Apparences — débloquez-en en remportant des batailles."
-	lock_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	lock_lbl.add_theme_font_size_override("font_size", 12)
-	lock_lbl.add_theme_color_override("font_color", Color(0.42, 0.42, 0.55))
-	vb.add_child(lock_lbl)
+	# ── Séparateur ──
+	var sep := HSeparator.new()
+	var sep_style := StyleBoxFlat.new()
+	sep_style.bg_color = Color(0.18, 0.18, 0.30)
+	sep.add_theme_stylebox_override("separator", sep_style)
+	vb.add_child(sep)
+
+	# ── Row 4 : skins placeholder ──
+	var skins_title := Label.new()
+	skins_title.text = "Apparences"
+	skins_title.add_theme_font_size_override("font_size", 13)
+	skins_title.add_theme_color_override("font_color", Color(0.72, 0.72, 0.84))
+	vb.add_child(skins_title)
+
+	var skins_row := HBoxContainer.new()
+	skins_row.alignment = BoxContainer.ALIGNMENT_CENTER
+	skins_row.add_theme_constant_override("separation", 12)
+	vb.add_child(skins_row)
+
+	# Slot 1 = équipé (skin de base)
+	_make_skin_slot(skins_row, "Base", true)
+	# Slots 2-4 = verrouillés
+	for k: int in range(1, 4):
+		_make_skin_slot(skins_row, "Skin %d" % k, false)
 
 	# ── Row 5 : retour ──
 	var back := Button.new()
 	back.text = "← Formation générale"
-	back.custom_minimum_size = Vector2(0.0, 40.0)
+	back.custom_minimum_size = Vector2(0.0, 44.0)
 	back.add_theme_font_size_override("font_size", 14)
 	_style_btn(back, Color(0.08, 0.08, 0.14), Color(0.14, 0.14, 0.22))
 	back.pressed.connect(_zoom_out)
@@ -427,6 +449,56 @@ func _hide_type_panel() -> void:
 	_panel_title = null
 	_panel_desc  = null
 	_panel_dots.clear()
+
+func _make_skin_slot(parent: HBoxContainer, label: String, equipped: bool) -> void:
+	var slot := PanelContainer.new()
+	slot.custom_minimum_size = Vector2(74.0, 88.0)
+	var slot_bg := StyleBoxFlat.new()
+	if equipped:
+		slot_bg.bg_color = Color(0.10, 0.18, 0.10)
+		slot_bg.border_color = Color(0.22, 0.72, 0.36)
+	else:
+		slot_bg.bg_color = Color(0.07, 0.07, 0.12)
+		slot_bg.border_color = Color(0.18, 0.18, 0.28)
+	slot_bg.border_width_left   = 1
+	slot_bg.border_width_right  = 1
+	slot_bg.border_width_top    = 1
+	slot_bg.border_width_bottom = 1
+	slot_bg.corner_radius_top_left     = 8
+	slot_bg.corner_radius_top_right    = 8
+	slot_bg.corner_radius_bottom_left  = 8
+	slot_bg.corner_radius_bottom_right = 8
+	slot.add_theme_stylebox_override("panel", slot_bg)
+	parent.add_child(slot)
+
+	var sv := VBoxContainer.new()
+	sv.alignment = BoxContainer.ALIGNMENT_CENTER
+	sv.add_theme_constant_override("separation", 4)
+	slot.add_child(sv)
+
+	var icon_lbl := Label.new()
+	icon_lbl.text = "★" if equipped else "🔒"
+	icon_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	icon_lbl.add_theme_font_size_override("font_size", 24)
+	icon_lbl.add_theme_color_override("font_color",
+		Color(0.90, 0.84, 0.62) if equipped else Color(0.32, 0.32, 0.44))
+	sv.add_child(icon_lbl)
+
+	var name_lbl := Label.new()
+	name_lbl.text = label
+	name_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	name_lbl.add_theme_font_size_override("font_size", 10)
+	name_lbl.add_theme_color_override("font_color",
+		Color(0.70, 0.80, 0.70) if equipped else Color(0.36, 0.36, 0.50))
+	sv.add_child(name_lbl)
+
+	if equipped:
+		var eq_lbl := Label.new()
+		eq_lbl.text = "ÉQUIPÉ"
+		eq_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		eq_lbl.add_theme_font_size_override("font_size", 8)
+		eq_lbl.add_theme_color_override("font_color", Color(0.22, 0.72, 0.36))
+		sv.add_child(eq_lbl)
 
 func _make_arrow_btn(txt: String) -> Button:
 	var btn := Button.new()
@@ -520,6 +592,7 @@ func _build_bottom_nav() -> void:
 	bg.corner_radius_top_right = 18
 	panel.add_theme_stylebox_override("panel", bg)
 	_ui_layer.add_child(panel)
+	_bottom_nav = panel
 
 	var hb := HBoxContainer.new()
 	hb.alignment = BoxContainer.ALIGNMENT_CENTER
