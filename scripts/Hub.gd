@@ -710,8 +710,6 @@ func _build_bottom_nav() -> void:
 	bg.content_margin_right        = 12.0
 	panel.add_theme_stylebox_override("panel", bg)
 	_ui_layer.add_child(panel)
-	# Positionner après que le viewport ait résolu sa taille
-	call_deferred("_place_bottom_nav", panel)
 
 	var hb := HBoxContainer.new()
 	hb.alignment = BoxContainer.ALIGNMENT_CENTER
@@ -749,19 +747,27 @@ func _build_bottom_nav() -> void:
 	hb.add_child(btn_fac)
 
 	_bottom_nav = panel
+	# Différé SANS argument — utilise _bottom_nav (déjà assigné ci-dessus)
+	call_deferred("_place_bottom_nav")
 
-func _place_bottom_nav(panel: Control) -> void:
-	var vp_size: Vector2 = get_viewport().get_visible_rect().size
+func _place_bottom_nav() -> void:
+	if not is_instance_valid(_bottom_nav):
+		return
+	var vp := get_viewport()
+	if vp == null:
+		return
+	var vp_size: Vector2 = vp.get_visible_rect().size
+	if vp_size == Vector2.ZERO:
+		call_deferred("_place_bottom_nav")   # réessaie le frame suivant
+		return
 	var nav_h: float = 130.0
-	panel.position = Vector2(0.0, vp_size.y - nav_h)
-	panel.size     = Vector2(vp_size.x, nav_h)
-	# Reconnecter au resize du viewport pour les rotations éventuelles
-	if not get_viewport().size_changed.is_connected(_on_viewport_resized):
-		get_viewport().size_changed.connect(_on_viewport_resized)
+	_bottom_nav.position = Vector2(0.0, vp_size.y - nav_h)
+	_bottom_nav.size     = Vector2(vp_size.x, nav_h)
+	if not vp.size_changed.is_connected(_on_viewport_resized):
+		vp.size_changed.connect(_on_viewport_resized)
 
 func _on_viewport_resized() -> void:
-	if _bottom_nav != null:
-		_place_bottom_nav(_bottom_nav)
+	_place_bottom_nav()
 
 func _build_back_btn() -> void:
 	var btn := Button.new()
