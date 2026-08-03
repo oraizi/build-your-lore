@@ -38,8 +38,9 @@ const CAROUSEL_ORDER: Array = [4, 2, 0, 1, 3]
 
 # Overview : légère plongée pour voir tous les rangs (front→back)
 # Vue d'ensemble : caméra en plongée modérée, portrait → profondeur sur Z
-const CAM_OV_POS: Vector3 = Vector3(0.0, 10.0, -7.0)
-const CAM_OV_ROT: Vector3 = Vector3(-36.0, 180.0, 0.0)
+# Reculée et plus haute pour exposer toute la plaine en portrait
+const CAM_OV_POS: Vector3 = Vector3(0.0, 13.0, -16.0)
+const CAM_OV_ROT: Vector3 = Vector3(-30.0, 180.0, 0.0)
 
 # Zoom par groupe — X centré sur le groupe, Z calculé pour que le groupe
 # apparaisse au centre de l'écran portrait.
@@ -132,24 +133,24 @@ func _setup_camera() -> void:
 	add_child(_camera)
 
 func _spawn_floor() -> void:
-	# Sol principal — plaine herbeuse sombre
+	# Sol principal — grande plaine (120×120) pour couvrir tout le viewport portrait
 	var pln_main := MeshInstance3D.new()
 	var mesh_main := PlaneMesh.new()
-	mesh_main.size = Vector2(18.0, 28.0)
+	mesh_main.size = Vector2(120.0, 120.0)
 	pln_main.mesh = mesh_main
-	pln_main.position = Vector3(0.0, -0.05, 6.0)
+	pln_main.position = Vector3(0.0, -0.05, 20.0)
 	var mat_main := StandardMaterial3D.new()
 	mat_main.albedo_color = Color(0.12, 0.14, 0.09)
 	mat_main.roughness    = 0.97
 	pln_main.material_override = mat_main
 	add_child(pln_main)
 
-	# Variation texturelle
+	# Variation texturelle (légère superposition pour rompre l'uniformité)
 	var pln_var := MeshInstance3D.new()
 	var mesh_var := PlaneMesh.new()
-	mesh_var.size = Vector2(16.0, 26.0)
+	mesh_var.size = Vector2(80.0, 80.0)
 	pln_var.mesh = mesh_var
-	pln_var.position = Vector3(0.4, -0.044, 6.2)
+	pln_var.position = Vector3(0.4, -0.044, 15.0)
 	var mat_var := StandardMaterial3D.new()
 	mat_var.albedo_color = Color(0.09, 0.11, 0.07)
 	mat_var.roughness    = 0.98
@@ -700,13 +701,17 @@ func _build_header() -> void:
 func _build_bottom_nav() -> void:
 	var panel := PanelContainer.new()
 	panel.anchor_left   = 0.0
-	panel.anchor_top    = 0.82
+	panel.anchor_top    = 0.80
 	panel.anchor_right  = 1.0
 	panel.anchor_bottom = 1.0
 	var bg := StyleBoxFlat.new()
-	bg.bg_color                    = Color(0.05, 0.03, 0.02, 0.97)
-	bg.corner_radius_top_left      = 22
-	bg.corner_radius_top_right     = 22
+	# Opaque total — le frame de navigation est entièrement séparé visuellement de la scène 3D
+	bg.bg_color                    = Color(0.05, 0.03, 0.02, 1.0)
+	bg.corner_radius_top_left      = 0
+	bg.corner_radius_top_right     = 0
+	# Bordure dorée en haut pour marquer la séparation avec la scène
+	bg.border_width_top            = 2
+	bg.border_color                = Color(0.55, 0.45, 0.12, 1.0)
 	bg.content_margin_left         = 12.0
 	bg.content_margin_right        = 12.0
 	panel.add_theme_stylebox_override("panel", bg)
@@ -726,9 +731,9 @@ func _build_bottom_nav() -> void:
 	btn_rep.pressed.connect(_on_profil)
 	hb.add_child(btn_rep)
 
-	# Bouton 2 : JOUEZ (mis en avant)
+	# Bouton 2 : BATAILLE (mis en avant)
 	var btn_play := Button.new()
-	btn_play.text = "⚔\nJOUEZ"
+	btn_play.text = "⚔\nBATAILLE"
 	btn_play.custom_minimum_size = Vector2(220.0, 92.0)
 	btn_play.add_theme_font_size_override("font_size", 17)
 	btn_play.add_theme_color_override("font_color", Color(0.95, 0.85, 0.50))
