@@ -8,15 +8,16 @@ var _p_label:        Label
 var _o_label:        Label
 var _profile_label:  Label
 
-var _choice_panel:    Control
-var _flavor_label:    Label
-var _choice_btn_refs: Array = []
-var _opponent_panel:  Control
-var _reveal_panel:    Control
-var _reveal_text:     Label
-var _combat_panel:    Control
-var _log_label:       Label
-var _next_btn:        Button
+var _choice_panel:       Control
+var _choices_hbox:       HBoxContainer
+var _flavor_label:       Label
+var _opponent_panel:     Control
+var _opp_choices_hbox:   HBoxContainer
+var _reveal_panel:       Control
+var _reveal_text:        Label
+var _combat_panel:       Control
+var _log_label:          Label
+var _next_btn:           Button
 
 func _ready() -> void:
 	_build_top_bar()
@@ -31,7 +32,6 @@ func _ready() -> void:
 	GameManager.opponent_choice_needed.connect(_on_opponent_choice_needed)
 
 	_profile_label.text = PersonalitySystem.get_dominant().to_upper()
-	_refresh_choice_labels()
 	_on_phase_changed("decision")
 
 func _process(_delta: float) -> void:
@@ -129,14 +129,10 @@ func _build_choice_panel() -> void:
 	lbl.add_theme_color_override("font_color", Color(0.6, 0.6, 0.72))
 	vb.add_child(lbl)
 
-	var hb: HBoxContainer = HBoxContainer.new()
-	hb.alignment = BoxContainer.ALIGNMENT_CENTER
-	hb.add_theme_constant_override("separation", 18)
-	vb.add_child(hb)
-
-	_add_choice_btn(hb, "offensive", Color(0.80, 0.18, 0.16))
-	_add_choice_btn(hb, "tactical",  Color(0.18, 0.42, 0.82))
-	_add_choice_btn(hb, "defensive", Color(0.14, 0.62, 0.26))
+	_choices_hbox = HBoxContainer.new()
+	_choices_hbox.alignment = BoxContainer.ALIGNMENT_CENTER
+	_choices_hbox.add_theme_constant_override("separation", 12)
+	vb.add_child(_choices_hbox)
 
 	_flavor_label = Label.new()
 	_flavor_label.text = ""
@@ -147,24 +143,34 @@ func _build_choice_panel() -> void:
 	_flavor_label.custom_minimum_size = Vector2(480.0, 0.0)
 	vb.add_child(_flavor_label)
 
-func _add_choice_btn(parent: HBoxContainer, choice: String, col: Color) -> void:
-	var btn: Button = Button.new()
-	btn.text = choice
-	btn.custom_minimum_size = Vector2(168.0, 52.0)
-	btn.add_theme_font_size_override("font_size", 14)
-	_style_btn(btn, col * 0.55, col * 0.88)
-	btn.mouse_entered.connect(func(): _flavor_label.text = PersonalitySystem.flavor_order(choice))
-	btn.mouse_exited.connect(func():  _flavor_label.text = "")
-	btn.pressed.connect(func(): GameManager.select_choice(choice))
-	parent.add_child(btn)
-	_choice_btn_refs.append([btn, choice])
+func _rebuild_choice_buttons() -> void:
+	for child: Node in _choices_hbox.get_children():
+		child.queue_free()
 
-func _refresh_choice_labels() -> void:
-	var labels: Dictionary = PersonalitySystem.get_choice_labels()
-	for pair: Array in _choice_btn_refs:
-		var btn: Button = pair[0]
-		var key: String = pair[1]
-		btn.text = str(labels.get(key, key))
+	var type_colors: Dictionary = {
+		"offensive": Color(0.80, 0.18, 0.16),
+		"tactical":  Color(0.18, 0.42, 0.82),
+		"defensive": Color(0.14, 0.62, 0.26),
+	}
+	for i: int in range(GameManager.player_choices.size()):
+		var choice: Dictionary = GameManager.player_choices[i]
+		var ctype: String = str(choice.get("type", "tactical"))
+		var col: Color = type_colors.get(ctype, Color(0.3, 0.3, 0.4))
+		var btn: Button = Button.new()
+		btn.text = str(choice.get("label", "?"))
+		btn.custom_minimum_size = Vector2(168.0, 56.0)
+		btn.add_theme_font_size_override("font_size", 13)
+		_style_btn(btn, col * 0.55, col * 0.88)
+
+		var narrative: String = str(choice.get("narrative", ""))
+		var show_fn := func(n: String) -> void: _flavor_label.text = n
+		btn.mouse_entered.connect(show_fn.bind(narrative))
+		btn.mouse_exited.connect(func() -> void: _flavor_label.text = "")
+
+		var press_fn := func(n: int) -> void: GameManager.select_choice(n)
+		btn.pressed.connect(press_fn.bind(i))
+
+		_choices_hbox.add_child(btn)
 
 # ── Opponent choice panel ──────────────────────────────────────────
 func _build_opponent_panel() -> void:
@@ -182,23 +188,34 @@ func _build_opponent_panel() -> void:
 	lbl.add_theme_color_override("font_color", Color(0.96, 0.62, 0.04))
 	vb.add_child(lbl)
 
-	var hb: HBoxContainer = HBoxContainer.new()
-	hb.alignment = BoxContainer.ALIGNMENT_CENTER
-	hb.add_theme_constant_override("separation", 18)
-	vb.add_child(hb)
+	_opp_choices_hbox = HBoxContainer.new()
+	_opp_choices_hbox.alignment = BoxContainer.ALIGNMENT_CENTER
+	_opp_choices_hbox.add_theme_constant_override("separation", 12)
+	vb.add_child(_opp_choices_hbox)
 
-	_add_opp_btn(hb, "⚔  Offensive", "offensive", Color(0.80, 0.18, 0.16))
-	_add_opp_btn(hb, "⚡  Tactique",  "tactical",  Color(0.18, 0.42, 0.82))
-	_add_opp_btn(hb, "🛡  Défensive", "defensive", Color(0.14, 0.62, 0.26))
+func _rebuild_opp_buttons() -> void:
+	for child: Node in _opp_choices_hbox.get_children():
+		child.queue_free()
 
-func _add_opp_btn(parent: HBoxContainer, txt: String, choice: String, col: Color) -> void:
-	var btn: Button = Button.new()
-	btn.text = txt
-	btn.custom_minimum_size = Vector2(158.0, 52.0)
-	btn.add_theme_font_size_override("font_size", 15)
-	_style_btn(btn, col * 0.55, col * 0.88)
-	btn.pressed.connect(func(): GameManager.select_opponent_choice(choice))
-	parent.add_child(btn)
+	var type_colors: Dictionary = {
+		"offensive": Color(0.80, 0.18, 0.16),
+		"tactical":  Color(0.18, 0.42, 0.82),
+		"defensive": Color(0.14, 0.62, 0.26),
+	}
+	for i: int in range(GameManager.opponent_choices.size()):
+		var choice: Dictionary = GameManager.opponent_choices[i]
+		var ctype: String = str(choice.get("type", "tactical"))
+		var col: Color = type_colors.get(ctype, Color(0.3, 0.3, 0.4))
+		var btn: Button = Button.new()
+		btn.text = str(choice.get("label", "?"))
+		btn.custom_minimum_size = Vector2(158.0, 52.0)
+		btn.add_theme_font_size_override("font_size", 13)
+		_style_btn(btn, col * 0.55, col * 0.88)
+
+		var press_fn := func(n: int) -> void: GameManager.select_opponent_choice(n)
+		btn.pressed.connect(press_fn.bind(i))
+
+		_opp_choices_hbox.add_child(btn)
 
 # ── Reveal panel ───────────────────────────────────────────────────
 func _build_reveal_panel() -> void:
@@ -212,7 +229,7 @@ func _build_reveal_panel() -> void:
 	_reveal_text = Label.new()
 	_reveal_text.text = ""
 	_reveal_text.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	_reveal_text.add_theme_font_size_override("font_size", 16)
+	_reveal_text.add_theme_font_size_override("font_size", 15)
 	_reveal_text.add_theme_color_override("font_color", Color(0.92, 0.92, 0.96))
 	_reveal_text.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_reveal_text.custom_minimum_size = Vector2(520.0, 0.0)
@@ -248,7 +265,7 @@ func _build_combat_panel() -> void:
 	_next_btn.custom_minimum_size = Vector2(200.0, 48.0)
 	_next_btn.add_theme_font_size_override("font_size", 15)
 	_style_btn(_next_btn, Color(0.11, 0.26, 0.62), Color(0.16, 0.38, 0.82))
-	_next_btn.pressed.connect(func(): GameManager.next_turn())
+	_next_btn.pressed.connect(func() -> void: GameManager.next_turn())
 	vb.add_child(_next_btn)
 
 # ── Helpers ────────────────────────────────────────────────────────
@@ -302,6 +319,7 @@ func _style_btn(btn: Button, normal_col: Color, hover_col: Color) -> void:
 
 # ── Callbacks ──────────────────────────────────────────────────────
 func _on_opponent_choice_needed() -> void:
+	_rebuild_opp_buttons()
 	_choice_panel.visible   = false
 	_opponent_panel.visible = true
 	_timer_label.visible    = false
@@ -316,10 +334,19 @@ func _on_phase_changed(phase: String) -> void:
 	if phase != "decision":
 		_flavor_label.text = ""
 
+	if phase == "decision":
+		_rebuild_choice_buttons()
+
 	if phase == "reveal":
-		var p_flavor: String = PersonalitySystem.flavor_order(GameManager.player_selected)
-		var o_name: String   = _choice_name(GameManager.opponent_selected)
-		_reveal_text.text    = "\"%s\"\n\nAdversaire : %s" % [p_flavor, o_name]
+		var p_idx: int = GameManager.player_selected_idx
+		var o_idx: int = GameManager.opponent_selected_idx
+		var p_narrative: String = ""
+		var o_label: String     = "?"
+		if p_idx >= 0 and p_idx < GameManager.player_choices.size():
+			p_narrative = str(GameManager.player_choices[p_idx].get("narrative", ""))
+		if o_idx >= 0 and o_idx < GameManager.opponent_choices.size():
+			o_label = str(GameManager.opponent_choices[o_idx].get("label", "?"))
+		_reveal_text.text = "\"%s\"\n\nAdversaire : %s" % [p_narrative, o_label]
 
 func _on_turn_ended(result: Dictionary) -> void:
 	var lines: Array   = result.get("log", [])
@@ -333,10 +360,3 @@ func _on_turn_ended(result: Dictionary) -> void:
 
 func _on_game_over(_winner: String) -> void:
 	get_tree().change_scene_to_file("res://scenes/GameOver.tscn")
-
-func _choice_name(c: String) -> String:
-	match c:
-		"offensive": return "Offensive"
-		"tactical":  return "Tactique"
-		"defensive": return "Défensive"
-	return c

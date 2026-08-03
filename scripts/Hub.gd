@@ -3,7 +3,13 @@ extends Node3D
 var _ui_layer:    CanvasLayer
 var _camera:      Camera3D
 var _active_type: int = -1
+var _carousel_idx: int = -1
 var _info_panel:  Control = null
+var _panel_title: Label   = null
+var _panel_desc:  Label   = null
+var _panel_dots:  Array   = []
+
+var _touch_start_x: float = -1.0
 
 # { int → Array of MeshInstance3D }
 var _meshes_by_type: Dictionary = {}
@@ -25,21 +31,21 @@ const TYPE_DESCS: Dictionary = {
 	4: "La masse de votre force. Nombreux, disciplinés, en première ligne.",
 }
 
+# Navigation order: Fantassins → Archers → Dirigeant (centre) → Guerriers → Guérisseurs
+const CAROUSEL_ORDER: Array = [4, 2, 0, 1, 3]
+
 const CAM_OV_POS: Vector3 = Vector3(0.0, 8.0, -16.0)
 const CAM_OV_ROT: Vector3 = Vector3(-20.0, 180.0, 0.0)
 
-# Camera zoom target per unit type
 const CAM_ZOOM: Dictionary = {
-	0: {"pos": Vector3(0.0, 3.5,  4.5), "rot": Vector3(-12.0, 180.0, 0.0)},  # LEADER  z≈10
-	1: {"pos": Vector3(0.0, 3.5,  1.5), "rot": Vector3(-12.0, 180.0, 0.0)},  # TANK    z≈7.5–10
-	2: {"pos": Vector3(0.0, 3.5, -4.0), "rot": Vector3(-12.0, 180.0, 0.0)},  # ARCHER  z≈5
-	3: {"pos": Vector3(0.0, 3.5,  1.5), "rot": Vector3(-12.0, 180.0, 0.0)},  # HEALER  z≈7.5
-	4: {"pos": Vector3(0.0, 3.5,-10.5), "rot": Vector3(-12.0, 180.0, 0.0)},  # PAWN    z≈0–2.5
+	0: {"pos": Vector3(0.0, 3.5,  4.5), "rot": Vector3(-12.0, 180.0, 0.0)},
+	1: {"pos": Vector3(0.0, 3.5,  1.5), "rot": Vector3(-12.0, 180.0, 0.0)},
+	2: {"pos": Vector3(0.0, 3.5, -4.0), "rot": Vector3(-12.0, 180.0, 0.0)},
+	3: {"pos": Vector3(0.0, 3.5,  1.5), "rot": Vector3(-12.0, 180.0, 0.0)},
+	4: {"pos": Vector3(0.0, 3.5,-10.5), "rot": Vector3(-12.0, 180.0, 0.0)},
 }
 
-# Formation ordered by type: Pawns front → Archers → Tanks/Healers → Leader back
 const PARADE_FORMATION: Array = [
-	# FANTASSINS — 2 lignes avant
 	{"type": 4, "x": -8.0, "z": 0.0},
 	{"type": 4, "x": -4.0, "z": 0.0},
 	{"type": 4, "x":  0.0, "z": 0.0},
@@ -49,20 +55,17 @@ const PARADE_FORMATION: Array = [
 	{"type": 4, "x": -2.0, "z": 2.5},
 	{"type": 4, "x":  2.0, "z": 2.5},
 	{"type": 4, "x":  6.0, "z": 2.5},
-	# ARCHERS — ligne centrale
 	{"type": 2, "x": -6.0, "z": 5.0},
 	{"type": 2, "x": -2.0, "z": 5.0},
 	{"type": 2, "x":  2.0, "z": 5.0},
 	{"type": 2, "x":  6.0, "z": 5.0},
-	# GUERRIERS + GUÉRISSEURS — ligne arrière
 	{"type": 1, "x": -5.0, "z": 7.5},
 	{"type": 3, "x": -1.5, "z": 7.5},
 	{"type": 3, "x":  1.5, "z": 7.5},
 	{"type": 1, "x":  5.0, "z": 7.5},
-	# DIRIGEANT + GARDE — fond
-	{"type": 1, "x": -3.5, "z": 10.0},
-	{"type": 0, "x":  0.0, "z": 10.0},
-	{"type": 1, "x":  3.5, "z": 10.0},
+	{"type": 1, "x": -3.5, "z":10.0},
+	{"type": 0, "x":  0.0, "z":10.0},
+	{"type": 1, "x":  3.5, "z":10.0},
 ]
 
 func _ready() -> void:
@@ -101,12 +104,12 @@ func _setup_camera() -> void:
 func _spawn_floor() -> void:
 	var mi  := MeshInstance3D.new()
 	var pln := PlaneMesh.new()
-	pln.size          = Vector2(32.0, 24.0)
-	mi.mesh           = pln
-	mi.position       = Vector3(0.0, -0.05, 5.0)
-	var mat           := StandardMaterial3D.new()
-	mat.albedo_color  = Color(0.07, 0.07, 0.11)
-	mat.roughness     = 0.95
+	pln.size         = Vector2(32.0, 24.0)
+	mi.mesh          = pln
+	mi.position      = Vector3(0.0, -0.05, 5.0)
+	var mat          := StandardMaterial3D.new()
+	mat.albedo_color = Color(0.07, 0.07, 0.11)
+	mat.roughness    = 0.95
 	mi.material_override = mat
 	add_child(mi)
 
@@ -161,7 +164,7 @@ func _spawn_army() -> void:
 				mi.mesh     = m
 				mi.position      = Vector3(0.0, 0.43, 0.0)
 				mat.albedo_color = Color(0.90, 0.90, 0.96)
-			_:  # PAWN
+			_:
 				var m       := CapsuleMesh.new()
 				m.radius    = 0.22
 				m.height    = 0.74
@@ -172,7 +175,6 @@ func _spawn_army() -> void:
 		mi.material_override = mat
 		root.add_child(mi)
 
-		# Snapshot material for dimming/restore
 		var iid: int = mi.get_instance_id()
 		_mat_store[iid] = {
 			"albedo":           mat.albedo_color,
@@ -181,10 +183,9 @@ func _spawn_army() -> void:
 		}
 		_meshes_by_type[unit_type].append(mi)
 
-		# Clickable area — .bind(unit_type) avoids closure capture bug in loops
-		var area      := Area3D.new()
-		var cshape    := CollisionShape3D.new()
-		var sphere    := SphereShape3D.new()
+		var area   := Area3D.new()
+		var cshape := CollisionShape3D.new()
+		var sphere := SphereShape3D.new()
 		sphere.radius = 0.75
 		cshape.shape  = sphere
 		area.add_child(cshape)
@@ -201,21 +202,42 @@ func _spawn_army() -> void:
 		root.add_child(area)
 		add_child(root)
 
-# ── Zoom par type ──────────────────────────────────────────────────────────
+# ── Carousel navigation ────────────────────────────────────────────────────
 func _on_unit_clicked(unit_type: int) -> void:
-	if _active_type == unit_type:
-		_zoom_out()
+	var target_carousel_idx: int = CAROUSEL_ORDER.find(unit_type)
+	if target_carousel_idx < 0:
 		return
-	if not CAM_ZOOM.has(unit_type):
-		return
-	_active_type = unit_type
-	var z: Dictionary = CAM_ZOOM[unit_type]
-	_tween_camera(z["pos"], z["rot"])
+	if _carousel_idx < 0:
+		# Enter zoom mode
+		_enter_zoom(target_carousel_idx)
+	else:
+		# Already zoomed — navigate to the clicked type
+		_go_to(target_carousel_idx)
+
+func _enter_zoom(idx: int) -> void:
+	_carousel_idx = idx
+	_active_type  = CAROUSEL_ORDER[idx]
+	_tween_camera(CAM_ZOOM[_active_type]["pos"], CAM_ZOOM[_active_type]["rot"])
 	_dim_units()
-	_show_type_panel(unit_type)
+	_show_type_panel()
+
+func _navigate(delta: int) -> void:
+	var next: int = (_carousel_idx + delta + CAROUSEL_ORDER.size()) % CAROUSEL_ORDER.size()
+	_go_to(next)
+
+func _go_to(idx: int) -> void:
+	if idx == _carousel_idx:
+		return
+	_carousel_idx = idx
+	_active_type  = CAROUSEL_ORDER[idx]
+	_tween_camera(CAM_ZOOM[_active_type]["pos"], CAM_ZOOM[_active_type]["rot"])
+	_dim_units()
+	_refresh_type_panel()
 
 func _zoom_out() -> void:
-	_active_type = -1
+	_carousel_idx = -1
+	_active_type  = -1
+	_touch_start_x = -1.0
 	_tween_camera(CAM_OV_POS, CAM_OV_ROT)
 	_restore_units()
 	_hide_type_panel()
@@ -225,9 +247,50 @@ func _tween_camera(to_pos: Vector3, to_rot: Vector3) -> void:
 	tw.set_parallel(true)
 	tw.set_ease(Tween.EASE_IN_OUT)
 	tw.set_trans(Tween.TRANS_CUBIC)
-	tw.tween_property(_camera, "position",         to_pos, 0.55)
-	tw.tween_property(_camera, "rotation_degrees", to_rot, 0.55)
+	tw.tween_property(_camera, "position",         to_pos, 0.50)
+	tw.tween_property(_camera, "rotation_degrees", to_rot, 0.50)
 
+# ── Swipe + keyboard ────────────────────────────────────────────────────────
+func _unhandled_input(event: InputEvent) -> void:
+	if _carousel_idx < 0:
+		return
+
+	if event is InputEventKey:
+		var e: InputEventKey = event as InputEventKey
+		if e.pressed and not e.echo:
+			if   e.keycode == KEY_LEFT:   _navigate(-1)
+			elif e.keycode == KEY_RIGHT:  _navigate(1)
+			elif e.keycode == KEY_ESCAPE: _zoom_out()
+		return
+
+	# Touch / mouse press tracking for swipe
+	var is_press:   bool  = false
+	var is_release: bool  = false
+	var x:          float = 0.0
+
+	if event is InputEventScreenTouch:
+		var e: InputEventScreenTouch = event as InputEventScreenTouch
+		is_press   = e.pressed
+		is_release = not e.pressed
+		x = e.position.x
+	elif event is InputEventMouseButton:
+		var e: InputEventMouseButton = event as InputEventMouseButton
+		if e.button_index == MOUSE_BUTTON_LEFT:
+			is_press   = e.pressed
+			is_release = not e.pressed
+			x = e.position.x
+
+	if is_press:
+		_touch_start_x = x
+	elif is_release and _touch_start_x >= 0.0:
+		var dx: float = x - _touch_start_x
+		if dx > 80.0:
+			_navigate(-1)
+		elif dx < -80.0:
+			_navigate(1)
+		_touch_start_x = -1.0
+
+# ── Materials ──────────────────────────────────────────────────────────────
 func _dim_units() -> void:
 	for t_key in _meshes_by_type:
 		var is_active: bool = (int(t_key) == _active_type)
@@ -253,29 +316,28 @@ func _restore_units() -> void:
 
 func _restore_mat(mi: MeshInstance3D, mat: StandardMaterial3D) -> void:
 	var iid: int = mi.get_instance_id()
-	if not _mat_store.has(iid):
-		return
+	if not _mat_store.has(iid): return
 	mat.albedo_color     = _mat_store[iid]["albedo"]
 	mat.emission_enabled = _mat_store[iid]["emission_enabled"]
 	mat.emission         = _mat_store[iid]["emission"]
 
-# ── Panneau info type ──────────────────────────────────────────────────────
-func _show_type_panel(unit_type: int) -> void:
+# ── Panneau type — création ────────────────────────────────────────────────
+func _show_type_panel() -> void:
 	_hide_type_panel()
 
 	var panel := PanelContainer.new()
 	panel.anchor_left   = 0.0
-	panel.anchor_top    = 0.62
+	panel.anchor_top    = 0.60
 	panel.anchor_right  = 1.0
 	panel.anchor_bottom = 0.84
 	var bg := StyleBoxFlat.new()
-	bg.bg_color                  = Color(0.04, 0.04, 0.09, 0.97)
-	bg.corner_radius_top_left    = 20
-	bg.corner_radius_top_right   = 20
-	bg.content_margin_left       = 22.0
-	bg.content_margin_right      = 22.0
-	bg.content_margin_top        = 16.0
-	bg.content_margin_bottom     = 16.0
+	bg.bg_color                = Color(0.04, 0.04, 0.09, 0.97)
+	bg.corner_radius_top_left  = 20
+	bg.corner_radius_top_right = 20
+	bg.content_margin_left     = 22.0
+	bg.content_margin_right    = 22.0
+	bg.content_margin_top      = 14.0
+	bg.content_margin_bottom   = 14.0
 	panel.add_theme_stylebox_override("panel", bg)
 	_ui_layer.add_child(panel)
 	_info_panel = panel
@@ -284,43 +346,95 @@ func _show_type_panel(unit_type: int) -> void:
 	vb.add_theme_constant_override("separation", 10)
 	panel.add_child(vb)
 
-	# Nom + effectif
-	var count: int = (_meshes_by_type[unit_type] as Array).size()
-	var h := Label.new()
-	h.text = "%s  ×%d" % [TYPE_NAMES.get(unit_type, "?"), count]
-	h.add_theme_font_size_override("font_size", 21)
-	h.add_theme_color_override("font_color", Color(0.90, 0.84, 0.62))
-	vb.add_child(h)
+	# ── Row 1 : flèche gauche + nom×count + flèche droite ──
+	var nav_row := HBoxContainer.new()
+	nav_row.alignment = BoxContainer.ALIGNMENT_CENTER
+	nav_row.add_theme_constant_override("separation", 12)
+	vb.add_child(nav_row)
 
-	# Description narrative
-	var d := Label.new()
-	d.text             = TYPE_DESCS.get(unit_type, "")
-	d.autowrap_mode    = TextServer.AUTOWRAP_WORD_SMART
-	d.add_theme_font_size_override("font_size", 13)
-	d.add_theme_color_override("font_color", Color(0.62, 0.62, 0.74))
-	vb.add_child(d)
+	var btn_prev := _make_arrow_btn("‹")
+	btn_prev.pressed.connect(func() -> void: _navigate(-1))
+	nav_row.add_child(btn_prev)
 
-	# Skins verrouillés
-	var s := Label.new()
-	s.text          = "🔒  Apparences — débloquez-en en remportant des batailles."
-	s.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	s.add_theme_font_size_override("font_size", 12)
-	s.add_theme_color_override("font_color", Color(0.42, 0.42, 0.55))
-	vb.add_child(s)
+	_panel_title = Label.new()
+	_panel_title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_panel_title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_panel_title.add_theme_font_size_override("font_size", 21)
+	_panel_title.add_theme_color_override("font_color", Color(0.90, 0.84, 0.62))
+	nav_row.add_child(_panel_title)
 
-	# Retour formation
+	var btn_next := _make_arrow_btn("›")
+	btn_next.pressed.connect(func() -> void: _navigate(1))
+	nav_row.add_child(btn_next)
+
+	# ── Row 2 : description ──
+	_panel_desc = Label.new()
+	_panel_desc.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_panel_desc.add_theme_font_size_override("font_size", 13)
+	_panel_desc.add_theme_color_override("font_color", Color(0.62, 0.62, 0.74))
+	vb.add_child(_panel_desc)
+
+	# ── Row 3 : dot indicators ──
+	var dot_row := HBoxContainer.new()
+	dot_row.alignment = BoxContainer.ALIGNMENT_CENTER
+	dot_row.add_theme_constant_override("separation", 10)
+	vb.add_child(dot_row)
+	_panel_dots.clear()
+	for _i: int in range(CAROUSEL_ORDER.size()):
+		var dot := Label.new()
+		dot.text = "●"
+		dot.add_theme_font_size_override("font_size", 10)
+		dot_row.add_child(dot)
+		_panel_dots.append(dot)
+
+	# ── Row 4 : skins verrouillés ──
+	var lock_lbl := Label.new()
+	lock_lbl.text       = "🔒  Apparences — débloquez-en en remportant des batailles."
+	lock_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	lock_lbl.add_theme_font_size_override("font_size", 12)
+	lock_lbl.add_theme_color_override("font_color", Color(0.42, 0.42, 0.55))
+	vb.add_child(lock_lbl)
+
+	# ── Row 5 : retour ──
 	var back := Button.new()
 	back.text = "← Formation générale"
-	back.custom_minimum_size = Vector2(0.0, 44.0)
+	back.custom_minimum_size = Vector2(0.0, 40.0)
 	back.add_theme_font_size_override("font_size", 14)
 	_style_btn(back, Color(0.08, 0.08, 0.14), Color(0.14, 0.14, 0.22))
 	back.pressed.connect(_zoom_out)
 	vb.add_child(back)
 
+	_refresh_type_panel()
+
+func _refresh_type_panel() -> void:
+	if _panel_title == null or _panel_desc == null:
+		return
+	var count: int = (_meshes_by_type[_active_type] as Array).size()
+	_panel_title.text = "%s  ×%d" % [TYPE_NAMES.get(_active_type, "?"), count]
+	_panel_desc.text  = TYPE_DESCS.get(_active_type, "")
+
+	for i: int in range(_panel_dots.size()):
+		var dot: Label = _panel_dots[i] as Label
+		if i == _carousel_idx:
+			dot.add_theme_color_override("font_color", Color(0.90, 0.84, 0.62))
+		else:
+			dot.add_theme_color_override("font_color", Color(0.30, 0.30, 0.42))
+
 func _hide_type_panel() -> void:
 	if _info_panel != null:
 		_info_panel.queue_free()
 		_info_panel = null
+	_panel_title = null
+	_panel_desc  = null
+	_panel_dots.clear()
+
+func _make_arrow_btn(txt: String) -> Button:
+	var btn := Button.new()
+	btn.text = txt
+	btn.custom_minimum_size = Vector2(44.0, 44.0)
+	btn.add_theme_font_size_override("font_size", 28)
+	_style_btn(btn, Color(0.10, 0.10, 0.18), Color(0.18, 0.18, 0.28))
+	return btn
 
 # ── UI principale ──────────────────────────────────────────────────────────
 func _build_ui() -> void:
@@ -430,7 +544,7 @@ func _nav_btn(parent: HBoxContainer, lbl: String, grayed: bool, cb: Callable) ->
 	btn.pressed.connect(cb)
 	parent.add_child(btn)
 
-# ── Navigation ─────────────────────────────────────────────────────────────
+# ── Navigation scènes ──────────────────────────────────────────────────────
 func _on_profil() -> void:
 	pass
 

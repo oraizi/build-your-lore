@@ -21,8 +21,9 @@ var player_units: Array = []
 var opponent_units: Array = []
 
 var player_choices: Array = []
-var player_selected: String = ""
-var opponent_selected: String = ""
+var opponent_choices: Array = []
+var player_selected_idx: int = -1
+var opponent_selected_idx: int = -1
 
 var last_result: Dictionary = {}
 var is_game_over: bool = false
@@ -52,19 +53,16 @@ func _create_army(faction: String, is_player: bool) -> Array:
 	var idx: int = 0
 
 	var layout: Array = [
-		# Back row — Leader + Tanks + Healers (cols 0-9)
 		{"type": GameConstants.UnitType.LEADER, "col": 4, "row": 13},
 		{"type": GameConstants.UnitType.TANK,   "col": 1, "row": 12},
 		{"type": GameConstants.UnitType.TANK,   "col": 5, "row": 12},
 		{"type": GameConstants.UnitType.TANK,   "col": 8, "row": 12},
 		{"type": GameConstants.UnitType.HEALER, "col": 3, "row": 12},
 		{"type": GameConstants.UnitType.HEALER, "col": 7, "row": 12},
-		# Mid row — Archers
 		{"type": GameConstants.UnitType.ARCHER, "col": 0, "row": 11},
 		{"type": GameConstants.UnitType.ARCHER, "col": 3, "row": 11},
 		{"type": GameConstants.UnitType.ARCHER, "col": 6, "row": 11},
 		{"type": GameConstants.UnitType.ARCHER, "col": 9, "row": 11},
-		# Front rows — Pawns
 		{"type": GameConstants.UnitType.PAWN,   "col": 1, "row": 10},
 		{"type": GameConstants.UnitType.PAWN,   "col": 3, "row": 10},
 		{"type": GameConstants.UnitType.PAWN,   "col": 5, "row": 10},
@@ -94,53 +92,58 @@ func _create_army(faction: String, is_player: bool) -> Array:
 
 # ── Choices ────────────────────────────────────────────────────────
 func _generate_choices() -> void:
-	player_choices = [
-		{"id": "A", "type": "offensive", "label": "Avancer au contact"},
-		{"id": "B", "type": "tactical",  "label": "Tenir la position"},
-		{"id": "C", "type": "defensive", "label": "Consolider les rangs"},
-	]
+	var dom: String = PersonalitySystem.get_dominant()
+	player_choices   = DecisionGenerator.generate(player_units,   dom,          player_moral)
+	opponent_choices = DecisionGenerator.generate(opponent_units, _opp_trait(), opponent_moral)
+
+func _opp_trait() -> String:
+	if opponent_faction == "egypt":
+		return "arrogant"
+	return "humble"
 
 func _auto_select() -> void:
-	player_selected = _weighted_choice(PersonalitySystem.get_auto_weights())
-	# L'adversaire (Egypt) a ses propres biais fixes
-	select_opponent_choice(_weighted_choice({"offensive": 40, "tactical": 35, "defensive": 25}))
+	var dom: String = PersonalitySystem.get_dominant()
+	player_selected_idx = _best_idx(player_choices, dom)
+	select_opponent_choice(_best_idx(opponent_choices, _opp_trait()))
 
-func _weighted_choice(weights: Dictionary) -> String:
-	var total: int = 0
-	for v: Variant in weights.values():
-		total += int(v)
-	var r: int = randi() % maxi(total, 1)
-	var cumulative: int = 0
-	for key: String in weights:
-		cumulative += int(weights[key])
-		if r < cumulative:
-			return key
-	return "tactical"
+func _best_idx(choices: Array, trait: String) -> int:
+	var best: int = 0
+	var best_w: float = -1.0
+	for i: int in range(choices.size()):
+		var w: float = float(choices[i].get("weights", {}).get(trait, 0))
+		if w > best_w:
+			best_w = w
+			best = i
+	return best
 
 # ── Player action ──────────────────────────────────────────────────
-func select_choice(choice_type: String) -> void:
+func select_choice(idx: int) -> void:
 	if current_phase != Phase.DECISION: return
-	if player_selected != "": return
-	player_selected = choice_type
+	if player_selected_idx >= 0: return
+	player_selected_idx = idx
 	opponent_choice_needed.emit()
 
-func select_opponent_choice(choice: String) -> void:
+func select_opponent_choice(idx: int) -> void:
 	if current_phase != Phase.DECISION: return
-	opponent_selected = choice
+	opponent_selected_idx = idx
 	_set_phase(Phase.REVEAL)
 	get_tree().create_timer(1.2).timeout.connect(resolve_combat, CONNECT_ONE_SHOT)
 
 # ── Resolution ────────────────────────────────────────────────────
 func resolve_combat() -> void:
 	if current_phase != Phase.REVEAL: return
+	if player_selected_idx < 0 or opponent_selected_idx < 0: return
 
-	player_units   = CombatEngine.apply_choice(player_units,   player_selected,   true)
-	opponent_units = CombatEngine.apply_choice(opponent_units, opponent_selected, false)
+	var p_choice: Dictionary = player_choices[player_selected_idx]
+	var o_choice: Dictionary = opponent_choices[opponent_selected_idx]
+
+	player_units   = CombatEngine.apply_choice(player_units,   p_choice, true)
+	opponent_units = CombatEngine.apply_choice(opponent_units, o_choice, false)
 
 	var result: Dictionary = CombatEngine.resolve(
 		player_units, opponent_units,
 		player_moral, opponent_moral,
-		player_selected, opponent_selected
+		p_choice, o_choice
 	)
 
 	for uid: String in result.get("p_casualties", []):
@@ -177,8 +180,8 @@ func next_turn() -> void:
 	turn += 1
 	timer = 20.0
 	timer_active = true
-	player_selected = ""
-	opponent_selected = ""
+	player_selected_idx   = -1
+	opponent_selected_idx = -1
 	_generate_choices()
 	_set_phase(Phase.DECISION)
 
@@ -191,6 +194,8 @@ func restart() -> void:
 	last_result = {}
 	timer = 20.0
 	timer_active = true
+	player_selected_idx   = -1
+	opponent_selected_idx = -1
 	_init_units()
 	_generate_choices()
 	_set_phase(Phase.DECISION)

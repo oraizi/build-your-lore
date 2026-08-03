@@ -37,6 +37,7 @@ GameData="*res://scripts/GameData.gd"
 GameManager="*res://scripts/GameManager.gd"
 CombatEngine="*res://scripts/CombatEngine.gd"
 PersonalitySystem="*res://scripts/PersonalitySystem.gd"
+DecisionGenerator="*res://scripts/DecisionGenerator.gd"
 
 [rendering]
 
