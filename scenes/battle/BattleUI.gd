@@ -231,8 +231,8 @@ func _build_back_btn() -> void:
 	_back_btn.text = "← Hub"
 	_back_btn.set_anchors_preset(Control.PRESET_TOP_LEFT)
 	_back_btn.offset_right  = 80.0
-	_back_btn.offset_bottom = 36.0
 	_back_btn.offset_top    = 78.0
+	_back_btn.offset_bottom = 114.0
 	_back_btn.pressed.connect(func(): EventBus.scene_requested.emit("hub"))
 	add_child(_back_btn)
 

@@ -40,12 +40,14 @@ var winner:   String = ""
 var carry_over: Dictionary = {}
 
 func _ready() -> void:
+	# Charger et consommer le carry-over
+	carry_over = GameData.pending_carry_over.duplicate()
+	GameData.pending_carry_over = {}
 	map_id = GameConstants.random_map()
 	_apply_carry_over()
 	_init_units()
 	_refresh_situation()
 	timer_active = true
-	# call_deferred so all siblings (GameBoard, BattleUI) have their _ready() called first
 	call_deferred("_post_init")
 
 func _process(delta: float) -> void:
@@ -264,6 +266,7 @@ func _set_phase(p: Phase) -> void:
 
 func _opponent_faction() -> String:
 	var all := ["lizards", "egypt", "angels", "robots"]
+	all.shuffle()
 	for f: String in all:
 		if f != GameData.faction_id:
 			return f

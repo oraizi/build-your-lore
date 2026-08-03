@@ -178,7 +178,11 @@ func _build_ui() -> void:
 
 	_continue_btn = Button.new()
 	_continue_btn.text = "Continuer →"
-	_continue_btn.pressed.connect(func(): EventBus.scene_requested.emit("hub"))
+	_continue_btn.pressed.connect(func():
+		# Sauvegarder le carry-over pour la prochaine bataille
+		GameData.pending_carry_over = carry_over_out
+		GameData.save()
+		EventBus.scene_requested.emit("hub"))
 	_result_panel.add_child(_continue_btn)
 
 func _clear_buttons() -> void:

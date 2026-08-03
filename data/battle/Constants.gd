@@ -145,6 +145,13 @@ const FACTION_COLORS_OPP: Dictionary = {
 	"robots":  Color(0.2,   0.2,   0.35),
 }
 
+const FACTION_LABELS: Dictionary = {
+	"lizards": "Armée des Lézards",
+	"egypt":   "Armée d'Égypte",
+	"angels":  "Armée des Anges",
+	"robots":  "Armée des Samouraïs Mécaniques",
+}
+
 const MAP_LABELS: Dictionary = {
 	"plaine":   "La Plaine Ouverte",
 	"gorges":   "Les Gorges",

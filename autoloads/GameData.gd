@@ -3,23 +3,23 @@ extends Node
 const SAVE_PATH := "user://save.json"
 
 var leader_name:  String = "Commandant"
-var faction_id:   String = ""          # vide jusqu'à la fin de l'onboarding
+var faction_id:   String = ""
 var onboarding_done: bool = false
 
-# État de la dernière bataille (lu par PostBattle.gd)
-var last_battle_winner:   String = ""
+var last_battle_winner:      String = ""
 var last_battle_opp_faction: String = ""
-var last_battle_opp_morale: float  = 50.0
-var pending_carry_over: Dictionary = {}
+var last_battle_opp_morale:  float  = 50.0
+var pending_carry_over:      Dictionary = {}
 
 # ── Save / Load ────────────────────────────────────────────────────
 func save() -> void:
 	var data := {
-		"leader_name":     leader_name,
-		"faction_id":      faction_id,
-		"onboarding_done": onboarding_done,
-		"personality":     PersonalitySystem.to_dict(),
-		"reputation":      ReputationSystem.to_dict(),
+		"leader_name":       leader_name,
+		"faction_id":        faction_id,
+		"onboarding_done":   onboarding_done,
+		"personality":       PersonalitySystem.to_dict(),
+		"reputation":        ReputationSystem.to_dict(),
+		"pending_carry_over": pending_carry_over,
 	}
 	var f := FileAccess.open(SAVE_PATH, FileAccess.WRITE)
 	if f:
@@ -45,12 +45,15 @@ func load_save() -> bool:
 		PersonalitySystem.from_dict(data["personality"])
 	if data.has("reputation"):
 		ReputationSystem.from_dict(data["reputation"])
+	if data.has("pending_carry_over"):
+		pending_carry_over = data["pending_carry_over"]
 	return true
 
 func reset() -> void:
-	leader_name     = "Commandant"
-	faction_id      = ""
-	onboarding_done = false
+	leader_name          = "Commandant"
+	faction_id           = ""
+	onboarding_done      = false
+	pending_carry_over   = {}
 	PersonalitySystem.from_dict({"arrogant":25.0,"humble":25.0,"impitoyable":25.0,"honorable":25.0})
 	ReputationSystem.from_dict({})
 	if FileAccess.file_exists(SAVE_PATH):

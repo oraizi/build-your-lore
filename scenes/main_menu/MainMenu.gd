@@ -2,7 +2,7 @@ extends Control
 
 func _ready() -> void:
 	if GameData.load_save() and GameData.onboarding_done:
-		SceneManager._go("hub")
+		EventBus.scene_requested.emit("hub")
 		return
 	_build_ui()
 

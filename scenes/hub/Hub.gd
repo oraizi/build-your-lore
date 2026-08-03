@@ -9,25 +9,30 @@ var _profile_lbl: Label
 var _play_btn:    Button
 
 func _ready() -> void:
-	_build_ui()
-	_refresh()
 	ReputationSystem.elo_changed.connect(func(_f, _v, _d): _refresh())
 	PersonalitySystem.traits_changed.connect(func(_t): _refresh())
+	# Différé : le Control parent n'a sa taille réelle qu'après le premier layout
+	call_deferred("_deferred_init")
+
+func _deferred_init() -> void:
+	_build_ui()
+	_refresh()
 
 func _refresh() -> void:
+	if _leader_lbl == null:
+		return
 	var faction: String = GameData.faction_id
 	var elo:    float   = ReputationSystem.get_elo(faction)
 	var rank:   String  = ReputationSystem.get_rank_label(faction)
 	var dom:    String  = PersonalitySystem.get_dominant()
 
 	_leader_lbl.text  = GameData.leader_name
-	_faction_lbl.text = GameConstants.MAP_LABELS.get(faction, faction.to_upper())
+	_faction_lbl.text = GameConstants.FACTION_LABELS.get(faction, faction.to_upper())
 	_elo_lbl.text     = "ELO : %.0f" % elo
 	_rank_lbl.text    = rank
 	_trait_lbl.text   = "Personnalité dominante : %s" % dom.to_upper()
 	_profile_lbl.text = PersonalitySystem.get_profile_description()
 
-	# Couleur faction
 	var col: Color = GameConstants.FACTION_COLORS.get(faction, Color.WHITE)
 	_faction_lbl.add_theme_color_override("font_color", col)
 	_elo_lbl.add_theme_color_override("font_color",     col)
@@ -48,7 +53,7 @@ func _build_ui() -> void:
 	vb.offset_left   = 24.0
 	vb.offset_right  = -24.0
 	vb.offset_top    = 50.0
-	vb.offset_bottom = -24.0
+	vb.offset_bottom = -100.0
 	add_child(vb)
 
 	_leader_lbl = _lbl("", 22, Color(1.0, 0.95, 0.8))
@@ -63,8 +68,7 @@ func _build_ui() -> void:
 	_rank_lbl = _lbl("", 13, Color(0.7, 0.7, 0.8))
 	vb.add_child(_rank_lbl)
 
-	var sep := HSeparator.new()
-	vb.add_child(sep)
+	vb.add_child(HSeparator.new())
 
 	_trait_lbl = _lbl("", 13, Color(0.7, 0.8, 0.7))
 	vb.add_child(_trait_lbl)
@@ -75,7 +79,7 @@ func _build_ui() -> void:
 	_profile_lbl.add_theme_color_override("font_color", Color(0.7, 0.7, 0.75))
 	vb.add_child(_profile_lbl)
 
-	# Bouton reset (test) — coin haut droit
+	# Bouton reset — coin haut droit (anchor_top=0 → toujours visible)
 	var reset_btn := Button.new()
 	reset_btn.text = "↺"
 	reset_btn.tooltip_text = "Réinitialiser la partie"
@@ -89,10 +93,10 @@ func _build_ui() -> void:
 	reset_btn.offset_bottom = 44.0
 	reset_btn.pressed.connect(func():
 		GameData.reset()
-		SceneManager._go("main_menu"))
+		EventBus.scene_requested.emit("main_menu"))
 	add_child(reset_btn)
 
-	# Bouton ancré en bas de l'écran, hors du VBox
+	# Bouton play — ancré en bas avec position absolue (viewport connu après call_deferred)
 	_play_btn = Button.new()
 	_play_btn.text = "Lancer une bataille"
 	_play_btn.custom_minimum_size = Vector2(0.0, 58.0)
