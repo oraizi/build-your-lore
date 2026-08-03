@@ -1,0 +1,8 @@
+[gd_scene load_steps=2 format=3 uid="uid://post_battle"]
+
+[ext_resource type="Script" path="res://scenes/post_battle/PostBattle.gd" id="1_post_battle"]
+
+[node name="PostBattle" type="Control"]
+anchor_right = 1.0
+anchor_bottom = 1.0
+script = ExtResource("1_post_battle")

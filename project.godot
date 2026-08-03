@@ -13,7 +13,7 @@ config_version=5
 config/name="build-your-lore"
 config/features=PackedStringArray("4.7", "Mobile")
 config/icon="res://icon.svg"
-run/main_scene="res://scenes/Hub.tscn"
+run/main_scene="res://scenes/main_menu/MainMenu.tscn"
 
 [display]
 
@@ -33,11 +33,11 @@ project/assembly_name="build-your-lore"
 
 [autoload]
 
-GameData="*res://scripts/GameData.gd"
-CombatEngine="*res://scripts/CombatEngine.gd"
-PersonalitySystem="*res://scripts/PersonalitySystem.gd"
-DecisionGenerator="*res://scripts/DecisionGenerator.gd"
-GameManager="*res://scripts/GameManager.gd"
+EventBus="*res://autoloads/EventBus.gd"
+PersonalitySystem="*res://autoloads/PersonalitySystem.gd"
+ReputationSystem="*res://autoloads/ReputationSystem.gd"
+GameData="*res://autoloads/GameData.gd"
+SceneManager="*res://autoloads/SceneManager.gd"
 
 [rendering]
 

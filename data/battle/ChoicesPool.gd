@@ -1,0 +1,583 @@
+class_name ChoicesPool
+extends RefCounted
+
+# ══════════════════════════════════════════════════════════════════
+#  ARCHITECTURE EN 4 COUCHES
+#
+#  PHRASE FINALE =
+#    [contexte_réactif]  ← ce que l'adversaire vient de faire
+#  + [terrain_destination] ← où vont aller les unités sur la carte
+#  + [noyau_tactique × état_moral] ← le choix dans le contexte moral
+#  + [closing_personnalité] ← stocké dans les fichiers Faction*.gd
+#
+#  Le ChoiceGenerator assemble ces 4 couches à la volée.
+# ══════════════════════════════════════════════════════════════════
+
+# ── COUCHE 1 — Contextes réactifs (6 situations × 5 variantes) ────
+# Clé : situation + index de variante
+# Utilisé par : ChoiceGenerator selon opponent_last_action + board_state
+
+const REACTIVE: Dictionary = {
+	"opp_offensive": [
+		"Leur assaut vient de commencer —",
+		"Ils ont chargé ce tour —",
+		"L'ennemi attaque en force —",
+		"Leur offensive est lancée —",
+		"Ils ont décidé d'attaquer —",
+	],
+	"opp_defensive": [
+		"Ils se replient derrière leurs lignes —",
+		"L'ennemi consolide sa position —",
+		"Ils choisissent la défense —",
+		"Leur retrait est visible —",
+		"Ils hésitent et se terrent —",
+	],
+	"opp_gained_ground": [
+		"Ils avancent sur notre position —",
+		"L'ennemi gagne du terrain —",
+		"Ils progressent vers nous —",
+		"Leur progression est réelle —",
+		"Ils s'approchent dangereusement —",
+	],
+	"we_lost_units": [
+		"Nous venons de perdre des hommes —",
+		"Des unités sont tombées —",
+		"Nos pertes sont réelles —",
+		"Le combat nous a coûté —",
+		"Nos rangs se sont amincis —",
+	],
+	"we_winning": [
+		"Nous avons l'avantage —",
+		"Le momentum est nôtre —",
+		"Ils fléchissent —",
+		"La bataille penche en notre faveur —",
+		"Nous dominons ce tour —",
+	],
+	"opening": [
+		"La bataille s'ouvre —",
+		"Le premier contact approche —",
+		"Les lignes se font face —",
+		"L'affrontement commence —",
+		"Le terrain est encore neutre —",
+	],
+}
+
+# ── COUCHE 2 — Modificateurs terrain destination (5 terrains × 4) ─
+# Inséré entre le contexte réactif et le noyau tactique.
+# "" = plaine (pas de modificateur)
+
+const TERRAIN_MOD: Dictionary = {
+	"plain":    ["", "", "", ""],
+	"forest":   [
+		"le couvert de la forêt vous attend.",
+		"les arbres offrent un abri.",
+		"la forêt dissimule notre mouvement.",
+		"l'ombre des bois nous protège.",
+	],
+	"mountain": [
+		"les hauteurs sont à prendre.",
+		"la colline nous donnera l'avantage.",
+		"le terrain élevé est accessible.",
+		"prenez ces positions en hauteur.",
+	],
+	"river":    [
+		"la rivière va ralentir leur réponse.",
+		"franchissez l'eau avant qu'ils réagissent.",
+		"le cours d'eau est notre ligne de défense.",
+		"utilisez la rivière comme obstacle naturel.",
+	],
+	"enemy_mountain": [
+		"ils tiennent les hauteurs — attention.",
+		"le terrain les avantage — soyons précis.",
+		"ils dominent de là-haut — compensons.",
+		"leur position en hauteur est un risque réel.",
+	],
+}
+
+# ── COUCHE 3 — Noyaux tactiques (11 choix × 4 états moraux × 4 var) ─
+# Clé : choice_id → moral_state → [variantes]
+
+const CORES: Dictionary = {
+
+	# ── Assaut total ───────────────────────────────────────────────
+	"full_assault": {
+		"confident": [
+			"toutes les lignes avancent. La victoire ou le chaos — il n'y a pas de milieu.",
+			"on charge sur toute la ligne. Leur centre ne tiendra pas.",
+			"toutes les unités en avant. C'est maintenant ou jamais.",
+			"l'assaut général est lancé. Aucune hésitation.",
+		],
+		"stable": [
+			"on avance en force. Maintenir la cohésion des lignes.",
+			"l'offensive totale est la bonne décision ici.",
+			"tous les groupes avancent ensemble. Restez groupés.",
+			"on pousse sur toute la ligne. Surveillez les flancs.",
+		],
+		"shaken": [
+			"on n'a plus le luxe de la prudence. En avant.",
+			"charger maintenant ou subir encore. Le choix est fait.",
+			"l'assaut est risqué mais rester passif est pire.",
+			"toutes les forces en avant. Rien à perdre à rester.",
+		],
+		"desperate": [
+			"mourir en chargeant vaut mieux que vivre à genoux.",
+			"si on tombe, on tombe en attaquant. En avant.",
+			"l'assaut final. Tout ou rien.",
+			"charger. C'est la seule issue qui reste.",
+		],
+	},
+
+	# ── Débordement gauche ─────────────────────────────────────────
+	"left_flank": {
+		"confident": [
+			"les fantassins percent le flanc gauche. Les archers couvrent. Les chars suivent.",
+			"débordement par la gauche. Le flanc adverse est exposé.",
+			"on contourne par la gauche. Surprenons-les hors ligne.",
+			"flanc gauche ouvert. On y va maintenant.",
+		],
+		"stable": [
+			"débordement gauche. Fantassins ouvrent, chars consolident.",
+			"on presse le flanc gauche. Archers en soutien.",
+			"manœuvre sur le flanc gauche. Gardez la cohésion.",
+			"la gauche est accessible. On l'utilise.",
+		],
+		"shaken": [
+			"le flanc gauche est notre seule option propre.",
+			"on contourne à gauche. Éviter le centre pour l'instant.",
+			"débordement gauche — c'est plus sûr que le centre.",
+			"gauche. On sort du piège frontal par là.",
+		],
+		"desperate": [
+			"tout par la gauche. On brise leur flanc ou on tombe.",
+			"le flanc gauche ou rien. On y va maintenant.",
+			"débordement désespéré par la gauche. Dernier recours.",
+			"flanc gauche — c'est notre seule chance de sortir de ça.",
+		],
+	},
+
+	# ── Débordement droit ──────────────────────────────────────────
+	"right_flank": {
+		"confident": [
+			"les chars fracturent le flanc droit. Les fantassins ouvrent la brèche.",
+			"débordement par la droite. Leur flanc est vulnérable.",
+			"on contourne par la droite. Les chars mènent l'assaut.",
+			"flanc droit — c'est là qu'on les prend.",
+		],
+		"stable": [
+			"pression sur le flanc droit. Les chars ouvrent, fantassins suivent.",
+			"débordement droit en cours. Archers en couverture.",
+			"on exploite le flanc droit. Maintenir la pression.",
+			"la droite est ouverte. On y envoie les chars.",
+		],
+		"shaken": [
+			"le flanc droit est notre sortie. On l'utilise.",
+			"on contourne à droite — éviter le centre.",
+			"débordement droit, plus sûr que l'affrontement direct.",
+			"droite. C'est là qu'on se dégage.",
+		],
+		"desperate": [
+			"tout par la droite. Les chars ouvrent, tout le monde suit.",
+			"flanc droit — dernier recours. On y va.",
+			"débordement désespéré. Le flanc droit ou la défaite.",
+			"droite, maintenant. C'est la seule issue.",
+		],
+	},
+
+	# ── Tenaille ───────────────────────────────────────────────────
+	"pincer": {
+		"confident": [
+			"fantassins à gauche, chars à droite. Les archers font la jonction au centre.",
+			"manœuvre en tenaille. On les encercle.",
+			"deux branches simultanées. Leur centre se retrouve isolé.",
+			"la tenaille se referme. Ils n'ont nulle part où aller.",
+		],
+		"stable": [
+			"tenaille coordonnée. Les deux flancs en même temps.",
+			"on les prend en cisaille. Archers au centre.",
+			"mouvement de tenaille. Surveiller la synchronisation.",
+			"double débordement. Gardez les archers au centre.",
+		],
+		"shaken": [
+			"la tenaille est risquée mais c'est la bonne décision.",
+			"on les prend en tenaille — ça divise leur attention.",
+			"deux flancs simultanés. Ça leur ôte le choix de la réponse.",
+			"tenaille. Si ça tient, on renverse la situation.",
+		],
+		"desperate": [
+			"tout ou rien — la tenaille. On encercle ou on tombe.",
+			"manœuvre de tenaille désespérée. C'est notre meilleur coup.",
+			"la tenaille finale. Deux fronts pour les paralyser.",
+			"encerclement maintenant. C'est notre dernière carte.",
+		],
+	},
+
+	# ── Tenir la ligne ─────────────────────────────────────────────
+	"hold_line": {
+		"confident": [
+			"fantassins et chars tiennent. Les archers avancent pour presser à distance.",
+			"on tient la ligne et on use leur offensive.",
+			"défense solide. Archers en pression. Attendons leur erreur.",
+			"ligne tenue. Archers au front. Ils finiront par craquer.",
+		],
+		"stable": [
+			"on maintient nos positions. Archers progressent légèrement.",
+			"tenir la ligne ici. Archers en soutien rapproché.",
+			"défense de ligne. On ne recule pas mais on ne charge pas.",
+			"position tenue. Archers en avant. On attend.",
+		],
+		"shaken": [
+			"tenir la ligne coûte que coûte. On ne peut pas se permettre de reculer.",
+			"on tient. Les archers couvrent. Pas de mouvement imprudent.",
+			"position défensive ferme. On absorbe et on répond.",
+			"tenir ici. C'est notre meilleure option dans cet état.",
+		],
+		"desperate": [
+			"tenir la ligne ou tout s'effondre. Pas le choix.",
+			"ligne à tout prix. Un recul ici et c'est fini.",
+			"on tient coûte que coûte. Les archers couvrent.",
+			"dernière ligne de défense. On ne bouge pas.",
+		],
+	},
+
+	# ── Couverture de tir ──────────────────────────────────────────
+	"archers_cover": {
+		"confident": [
+			"les fantassins avancent sous couverture de tir. Archers et chars en soutien.",
+			"progression sous feu de couverture. Les archers dominent le centre.",
+			"avancée protégée. Les archers gardent l'ennemi sous pression.",
+			"couverture de tir en place. Fantassins avancent en sécurité.",
+		],
+		"stable": [
+			"couverture d'archers. Les fantassins progressent prudemment.",
+			"tir de couverture coordonné. Avancée mesurée.",
+			"archers en soutien. Les fantassins avancent méthodiquement.",
+			"progression sous couverture. Lente mais sûre.",
+		],
+		"shaken": [
+			"les archers couvrent. Les fantassins avancent sous protection.",
+			"on ne peut pas charger — couverture de tir d'abord.",
+			"archers en avant pour sécuriser le terrain. Fantassins suivent.",
+			"couverture avant tout. On ne peut pas se permettre de perdre plus.",
+		],
+		"desperate": [
+			"les archers couvrent la progression. Dernier mouvement coordonné.",
+			"couverture de tir — c'est ce qu'il nous reste.",
+			"archers en couverture. Fantassins tentent de percer.",
+			"feu de couverture. On essaie de créer une brèche.",
+		],
+	},
+
+	# ── Repli et soins ─────────────────────────────────────────────
+	"retreat_heal": {
+		"confident": [
+			"on peut se permettre de reculer les fantassins. Les guérisseurs avancent.",
+			"repli tactique des premières lignes. Soins et regroupement.",
+			"les blessés récupèrent. On consolide avant la prochaine vague.",
+			"repli maîtrisé. Les guérisseurs stabilisent les rangs.",
+		],
+		"stable": [
+			"repli des fantassins. Les guérisseurs soignent les blessés.",
+			"regroupement et soins. On préserve nos forces.",
+			"retrait de la première ligne. Guérisseurs en action.",
+			"on soigne les blessés pendant qu'on peut encore le faire.",
+		],
+		"shaken": [
+			"repli maintenant. Les guérisseurs doivent agir avant qu'il soit trop tard.",
+			"retraite contrôlée. On ne peut pas continuer ainsi.",
+			"soins d'urgence. Les blessés risquent de nous coûter la bataille.",
+			"repli et soins — c'est la seule façon de continuer.",
+		],
+		"desperate": [
+			"repli d'urgence. Les guérisseurs soignent. On survit d'abord.",
+			"retraite immédiate. Soins. On reprend après.",
+			"se replier. Guérisseurs au front. C'est critique.",
+			"retraite d'urgence. Si on ne soigne pas maintenant, c'est terminé.",
+		],
+	},
+
+	# ── Consolider les rangs ───────────────────────────────────────
+	"consolidate": {
+		"confident": [
+			"on resserre les rangs. Les guérisseurs bougent. On attend le bon moment.",
+			"consolidation. Profiter de la pause pour se renforcer.",
+			"regroupement de toutes les unités. Guérisseurs à l'avant.",
+			"rangs resserrés. On choisit notre prochain mouvement.",
+		],
+		"stable": [
+			"consolidation des positions. Guérisseurs en avant.",
+			"tout le monde se resserre. On attendait le bon moment.",
+			"rangs groupés. Guérisseurs actifs. On tient.",
+			"consolidation. Ça nous donne du temps et de la cohésion.",
+		],
+		"shaken": [
+			"il faut se regrouper maintenant. Tout le monde ensemble.",
+			"consolidation d'urgence. On ne peut plus s'étaler.",
+			"rangs serrés. Guérisseurs au travail. On reprend notre souffle.",
+			"regroupement. C'est notre seul moyen de rester solides.",
+		],
+		"desperate": [
+			"tout le monde ensemble. Guérisseurs en avant. On survit groupés.",
+			"consolidation finale. Si on reste dispersés, on perd.",
+			"rangs serrés. Guérisseurs. Ensemble ou rien.",
+			"regroupement d'urgence. La dispersion nous a coûté assez.",
+		],
+	},
+
+	# ── Embuscade en forêt (terrain-gated: forest) ────────────────
+	"forest_ambush": {
+		"confident": [
+			"les fantassins se dissimulent dans le couvert. Laissons-les s'avancer.",
+			"embuscade en forêt. On les attire dans notre piège.",
+			"le bois nous cache. On attend qu'ils entrent dans la zone.",
+			"dissimulation dans les arbres. On frappe quand ils sont à portée.",
+		],
+		"stable": [
+			"couvert de forêt utilisé. Fantassins en embuscade.",
+			"on se cache dans les arbres. L'ennemi ne nous voit pas.",
+			"embuscade préparée. Ils vont marcher dedans.",
+			"la forêt est notre alliée. On attend le bon moment.",
+		],
+		"shaken": [
+			"la forêt nous protège. On se cache et on attend.",
+			"embuscade — c'est plus sûr qu'une charge directe.",
+			"couvert forestier. On ne peut pas attaquer de face.",
+			"se cacher dans les arbres. L'embuscade est notre sortie.",
+		],
+		"desperate": [
+			"la forêt ou rien. On se cache et on frappe au bon moment.",
+			"embuscade désespérée. C'est notre dernière option intelligente.",
+			"les arbres nous cachent. C'est notre seule chance.",
+			"dissimulation en forêt. Dernier recours tactique.",
+		],
+	},
+
+	# ── Défense de la rivière (terrain-gated: river) ──────────────
+	"river_hold": {
+		"confident": [
+			"les chars occupent la ligne de rivière. Aucun passage. Archers en couverture.",
+			"défense de la rivière. Ils ne passent pas.",
+			"la rivière est notre mur. Chars dessus, archers derrière.",
+			"ligne de rivière tenue. Aucune traversée possible pour eux.",
+		],
+		"stable": [
+			"défense sur la rivière. Chars en position. Archers surveillent.",
+			"on tient la rivière. C'est un avantage naturel.",
+			"la rivière est notre ligne de défense. On la tient.",
+			"chars sur la rivière. Archers en soutien. On défend ici.",
+		],
+		"shaken": [
+			"la rivière nous protège. On défend ici, pas ailleurs.",
+			"ligne de rivière — c'est notre meilleure position défensive.",
+			"défense fluviale. La rivière compense notre état.",
+			"on tient la rivière. C'est le seul endroit où on peut tenir.",
+		],
+		"desperate": [
+			"la rivière ou la défaite. On défend cette ligne à tout prix.",
+			"ligne fluviale finale. Si elle tombe, tout tombe.",
+			"chars sur la rivière. Dernier rempart.",
+			"défense de la rivière — notre ultime position tenable.",
+		],
+	},
+
+	# ── Prise des hauteurs (terrain-gated: mountain) ───────────────
+	"mountain_position": {
+		"confident": [
+			"occuper les collines en premier. L'avantage du terrain vaut mieux qu'une charge.",
+			"prise des hauteurs. Qui domine la colline domine la bataille.",
+			"on prend les hauteurs avant eux. Archers en position dominante.",
+			"les collines d'abord. Une fois là-haut, la bataille est à nous.",
+		],
+		"stable": [
+			"on prend les hauteurs. Avantage tactique assuré.",
+			"prise de position en hauteur. Archers en position.",
+			"les collines sont notre objectif prioritaire.",
+			"on monte. Les hauteurs changeront l'issue de cette bataille.",
+		],
+		"shaken": [
+			"les hauteurs compensent notre état. On monte.",
+			"prise des collines — ça rééquilibre la bataille.",
+			"on a besoin des hauteurs. C'est là qu'on se redresse.",
+			"les collines ou rien. Le terrain va compenser nos pertes.",
+		],
+		"desperate": [
+			"les hauteurs sont notre seule chance. On y monte maintenant.",
+			"prise des collines — dernier avantage exploitable.",
+			"on monte. Les hauteurs ou la défaite.",
+			"les collines. Dernier espoir tactique.",
+		],
+	},
+
+	# ── Intervention du leader ─────────────────────────────────────
+	"leader_intervention": {
+		"confident": [
+			"le commandant prend position visible. Son moral galvanise les troupes.",
+			"intervention personnelle du chef. Les rangs se resserrent.",
+			"le leader entre dans la bataille. Moral en hausse immédiate.",
+			"présence du commandant. L'armée reprend confiance.",
+		],
+		"stable": [
+			"le commandant intervient. Moral stabilisé, ligne tenue.",
+			"intervention du leader. Les hommes retrouvent leur souffle.",
+			"le chef se montre. Ça change l'atmosphère.",
+			"présence du commandant au front. Moral en hausse.",
+		],
+		"shaken": [
+			"le commandant intervient personnellement. C'était nécessaire.",
+			"le leader se montre — les hommes en avaient besoin.",
+			"intervention du chef. Le moral remonte immédiatement.",
+			"présence du commandant. Ça stoppe la déroute.",
+		],
+		"desperate": [
+			"le commandant doit intervenir maintenant. C'est la dernière chance.",
+			"intervention personnelle du chef. Tout repose sur ce moment.",
+			"le leader entre dans la mêlée. Moral critique relevé.",
+			"le commandant se montre. Dernier souffle de moral.",
+		],
+	},
+}
+
+# ── Données tactiques des choix ────────────────────────────────────
+# Séparé des phrases pour pouvoir être mis à jour indépendamment.
+
+const TACTICS: Dictionary = {
+	"full_assault": {
+		"type": "offensive", "terrain_req": -1, "morale_mod": 8.0,
+		"morale_penalty_if_wrong": -6.0,
+		"groups": [
+			{"types": [4],    "dx": 0, "dy": -2},
+			{"types": [1, 2], "dx": 0, "dy": -1},
+			{"types": [3, 0], "dx": 0, "dy":  0},
+		],
+		"weights": {"impitoyable": 3, "arrogant": 2, "honorable": 1, "humble": 0},
+		"blocked_if": ["desperate"],  # verrouillé si moral désespéré
+	},
+	"left_flank": {
+		"type": "offensive", "terrain_req": -1, "morale_mod": 6.0,
+		"morale_penalty_if_wrong": -4.0,
+		"groups": [
+			{"types": [4], "dx": -3, "dy": -2},
+			{"types": [1], "dx": -2, "dy": -1},
+			{"types": [2], "dx":  0, "dy": -1},
+			{"types": [3, 0], "dx": 0, "dy": 0},
+		],
+		"weights": {"arrogant": 3, "impitoyable": 2, "honorable": 1, "humble": 1},
+		"blocked_if": [],
+	},
+	"right_flank": {
+		"type": "offensive", "terrain_req": -1, "morale_mod": 6.0,
+		"morale_penalty_if_wrong": -4.0,
+		"groups": [
+			{"types": [4], "dx": 3, "dy": -2},
+			{"types": [1], "dx": 2, "dy": -1},
+			{"types": [2], "dx": 0, "dy": -1},
+			{"types": [3, 0], "dx": 0, "dy": 0},
+		],
+		"weights": {"arrogant": 3, "impitoyable": 2, "honorable": 1, "humble": 1},
+		"blocked_if": [],
+	},
+	"pincer": {
+		"type": "tactical", "terrain_req": -1, "morale_mod": 7.0,
+		"morale_penalty_if_wrong": -3.0,
+		"groups": [
+			{"types": [4], "dx": -3, "dy": -1},
+			{"types": [1], "dx":  3, "dy": -1},
+			{"types": [2], "dx":  0, "dy": -1},
+			{"types": [3, 0], "dx": 0, "dy": 0},
+		],
+		"weights": {"humble": 3, "honorable": 2, "arrogant": 2, "impitoyable": 1},
+		"blocked_if": [],
+	},
+	"hold_line": {
+		"type": "tactical", "terrain_req": -1, "morale_mod": 3.0,
+		"morale_penalty_if_wrong": -2.0,
+		"groups": [
+			{"types": [4, 1], "dx": 0, "dy":  0},
+			{"types": [2],    "dx": 0, "dy": -1},
+			{"types": [3],    "dx": 0, "dy": -1},
+			{"types": [0],    "dx": 0, "dy":  0},
+		],
+		"weights": {"honorable": 3, "humble": 2, "arrogant": 1, "impitoyable": 0},
+		"blocked_if": [],
+	},
+	"archers_cover": {
+		"type": "tactical", "terrain_req": -1, "morale_mod": 5.0,
+		"morale_penalty_if_wrong": -3.0,
+		"groups": [
+			{"types": [4], "dx":  0, "dy": -2},
+			{"types": [2], "dx":  1, "dy": -1},
+			{"types": [1], "dx": -1, "dy": -1},
+			{"types": [3, 0], "dx": 0, "dy": 0},
+		],
+		"weights": {"humble": 3, "honorable": 2, "arrogant": 1, "impitoyable": 1},
+		"blocked_if": [],
+	},
+	"retreat_heal": {
+		"type": "defensive", "terrain_req": -1, "morale_mod": -2.0,
+		"morale_penalty_if_wrong": -1.0,
+		"groups": [
+			{"types": [4], "dx": 0, "dy":  1},
+			{"types": [1], "dx": 0, "dy":  0},
+			{"types": [2], "dx": 0, "dy":  0},
+			{"types": [3], "dx": 0, "dy": -1},
+			{"types": [0], "dx": 0, "dy":  0},
+		],
+		"weights": {"humble": 3, "honorable": 1, "arrogant": 0, "impitoyable": 0},
+		"blocked_if": [],
+	},
+	"consolidate": {
+		"type": "defensive", "terrain_req": -1, "morale_mod": 2.0,
+		"morale_penalty_if_wrong": -1.5,
+		"groups": [
+			{"types": [4, 1], "dx": 0, "dy":  0},
+			{"types": [2],    "dx": 0, "dy":  0},
+			{"types": [3],    "dx": 0, "dy": -1},
+			{"types": [0],    "dx": 0, "dy":  0},
+		],
+		"weights": {"humble": 3, "honorable": 2, "arrogant": 0, "impitoyable": 0},
+		"blocked_if": [],
+	},
+	"forest_ambush": {
+		"type": "tactical", "terrain_req": 1, "morale_mod": 12.0,
+		"morale_penalty_if_wrong": -5.0,
+		"groups": [
+			{"types": [4], "dx": -2, "dy": -2},
+			{"types": [2], "dx": -1, "dy": -1},
+			{"types": [1, 3, 0], "dx": 0, "dy": 0},
+		],
+		"weights": {"humble": 3, "honorable": 2, "impitoyable": 1, "arrogant": 0},
+		"blocked_if": [],
+	},
+	"river_hold": {
+		"type": "defensive", "terrain_req": 3, "morale_mod": 9.0,
+		"morale_penalty_if_wrong": -4.0,
+		"groups": [
+			{"types": [1], "dx": 0, "dy": -2},
+			{"types": [2], "dx": 0, "dy": -1},
+			{"types": [4, 3, 0], "dx": 0, "dy": 0},
+		],
+		"weights": {"honorable": 3, "humble": 2, "impitoyable": 1, "arrogant": 0},
+		"blocked_if": [],
+	},
+	"mountain_position": {
+		"type": "offensive", "terrain_req": 2, "morale_mod": 10.0,
+		"morale_penalty_if_wrong": -3.0,
+		"groups": [
+			{"types": [4], "dx":  2, "dy": -1},
+			{"types": [1], "dx": -2, "dy": -1},
+			{"types": [2], "dx":  0, "dy": -1},
+			{"types": [3, 0], "dx": 0, "dy": 0},
+		],
+		"weights": {"humble": 3, "honorable": 2, "arrogant": 1, "impitoyable": 0},
+		"blocked_if": [],
+	},
+	"leader_intervention": {
+		"type": "tactical", "terrain_req": -1, "morale_mod": 10.0,
+		"morale_penalty_if_wrong": 0.0,
+		"groups": [
+			{"types": [0], "dx": 0, "dy": -1},
+		],
+		"weights": {"honorable": 3, "humble": 2, "impitoyable": 1, "arrogant": 1},
+		"blocked_if": [],
+		"is_leader_intervention": true,
+	},
+}

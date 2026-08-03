@@ -1,0 +1,22 @@
+[gd_scene load_steps=4 format=3 uid="uid://battle"]
+
+[ext_resource type="Script" path="res://scenes/battle/GameManager.gd" id="1_game_manager"]
+[ext_resource type="Script" path="res://scenes/battle/GameBoard.gd" id="2_game_board"]
+[ext_resource type="Script" path="res://scenes/battle/BattleUI.gd" id="3_battle_ui"]
+
+[node name="Battle" type="Node"]
+
+[node name="GameManager" type="Node" parent="."]
+script = ExtResource("1_game_manager")
+
+[node name="GameBoard" type="Node3D" parent="."]
+script = ExtResource("2_game_board")
+
+[node name="Grid" type="Node3D" parent="GameBoard"]
+
+[node name="Units" type="Node3D" parent="GameBoard"]
+
+[node name="Camera3D" type="Camera3D" parent="GameBoard"]
+
+[node name="BattleUI" type="CanvasLayer" parent="."]
+script = ExtResource("3_battle_ui")
