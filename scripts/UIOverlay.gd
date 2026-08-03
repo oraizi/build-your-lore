@@ -203,6 +203,15 @@ func _build_choice_panel() -> void:
 	lbl.add_theme_color_override("font_color", Color(0.6, 0.6, 0.72))
 	vb.add_child(lbl)
 
+	# _flavor_label doit exister avant _add_choice_btn qui le référence
+	_flavor_label = Label.new()
+	_flavor_label.text = ""
+	_flavor_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_flavor_label.add_theme_font_size_override("font_size", 11)
+	_flavor_label.add_theme_color_override("font_color", Color(0.55, 0.55, 0.65))
+	_flavor_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_flavor_label.custom_minimum_size = Vector2(480.0, 0.0)
+
 	var hb: HBoxContainer = HBoxContainer.new()
 	hb.alignment = BoxContainer.ALIGNMENT_CENTER
 	hb.add_theme_constant_override("separation", 18)
@@ -212,13 +221,6 @@ func _build_choice_panel() -> void:
 	_add_choice_btn(hb, "tactical",  Color(0.18, 0.42, 0.82))
 	_add_choice_btn(hb, "defensive", Color(0.14, 0.62, 0.26))
 
-	_flavor_label = Label.new()
-	_flavor_label.text = ""
-	_flavor_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	_flavor_label.add_theme_font_size_override("font_size", 11)
-	_flavor_label.add_theme_color_override("font_color", Color(0.55, 0.55, 0.65))
-	_flavor_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	_flavor_label.custom_minimum_size = Vector2(480.0, 0.0)
 	vb.add_child(_flavor_label)
 
 func _add_choice_btn(parent: HBoxContainer, choice: String, col: Color) -> void:
