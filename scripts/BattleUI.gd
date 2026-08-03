@@ -21,6 +21,7 @@ var _next_btn:           Button
 
 func _ready() -> void:
 	_build_top_bar()
+	_build_back_to_hub_btn()
 	_build_choice_panel()
 	_build_opponent_panel()
 	_build_reveal_panel()
@@ -113,6 +114,38 @@ func _build_top_bar() -> void:
 
 	_o_moral_bar = _make_bar(Color(0.96, 0.62, 0.04), 80.0, true)
 	o_vb.add_child(_o_moral_bar)
+
+# ── Retour Hub ─────────────────────────────────────────────────────
+func _build_back_to_hub_btn() -> void:
+	var btn := Button.new()
+	btn.text = "‹ Hub"
+	btn.anchor_left   = 0.0
+	btn.anchor_top    = 0.0
+	btn.anchor_right  = 0.0
+	btn.anchor_bottom = 0.0
+	btn.offset_left   = 8.0
+	btn.offset_top    = 12.0
+	btn.offset_right  = 88.0
+	btn.offset_bottom = 52.0
+	btn.z_index = 10
+	btn.add_theme_font_size_override("font_size", 14)
+	btn.add_theme_color_override("font_color", Color(0.85, 0.82, 0.75))
+	var s := StyleBoxFlat.new()
+	s.bg_color = Color(0.08, 0.06, 0.04, 0.85)
+	s.corner_radius_top_left     = 8
+	s.corner_radius_top_right    = 8
+	s.corner_radius_bottom_left  = 8
+	s.corner_radius_bottom_right = 8
+	s.border_width_left   = 1
+	s.border_width_right  = 1
+	s.border_width_top    = 1
+	s.border_width_bottom = 1
+	s.border_color = Color(0.40, 0.32, 0.10, 0.9)
+	btn.add_theme_stylebox_override("normal", s)
+	btn.pressed.connect(func() -> void:
+		get_tree().change_scene_to_file("res://scenes/Hub.tscn")
+	)
+	add_child(btn)
 
 # ── Choice panel ───────────────────────────────────────────────────
 func _build_choice_panel() -> void:

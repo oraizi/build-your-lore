@@ -286,8 +286,7 @@ func _enter_zoom(idx: int) -> void:
 	_active_type  = CAROUSEL_ORDER[idx]
 	_tween_camera(CAM_ZOOM[_active_type]["pos"], CAM_ZOOM[_active_type]["rot"])
 	_dim_units()
-	if _bottom_nav != null:
-		_bottom_nav.visible = false
+	# Bottom nav reste toujours visible — BATAILLE doit rester accessible
 	if _back_btn != null:
 		_back_btn.visible = true
 	_show_type_panel()
@@ -312,8 +311,6 @@ func _zoom_out() -> void:
 	_tween_camera(CAM_OV_POS, CAM_OV_ROT)
 	_restore_units()
 	_hide_type_panel()
-	if _bottom_nav != null:
-		_bottom_nav.visible = true
 	if _back_btn != null:
 		_back_btn.visible = false
 
