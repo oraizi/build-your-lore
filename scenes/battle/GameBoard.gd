@@ -20,24 +20,37 @@ func init_board(map_id: String, p_units: Array, o_units: Array) -> void:
 	_spawn_units(p_units, true)
 	_spawn_units(o_units, false)
 
-# ── Prévisualisation du mouvement ─────────────────────────────────
-# Affiche les cases de destination en surbrillance translucide.
-func show_preview(choice: Dictionary, units: Array, is_player: bool) -> void:
-	clear_preview()
-	var y_dir: int = 1 if is_player else -1
-	var groups: Array = choice.get("groups", [])
+# ── Prévisualisation mobile — 3 choix affichés simultanément ────────
+# Appelé dès que les choix sont prêts (pas de hover — mobile touch).
+# Choix A (offensif) = rouge, B (tactique) = jaune, C (défensif) = bleu.
 
+const _PREVIEW_COLORS: Array = [
+	Color(0.95, 0.28, 0.28, 0.65),
+	Color(1.00, 0.85, 0.18, 0.65),
+	Color(0.28, 0.50, 1.00, 0.65),
+]
+
+func show_all_previews(choices: Array, units: Array) -> void:
+	clear_preview()
+	for i: int in range(choices.size()):
+		var color: Color = _PREVIEW_COLORS[i] if i < _PREVIEW_COLORS.size() else Color(1, 1, 1, 0.5)
+		_show_choice_preview(choices[i], units, color)
+
+func _show_choice_preview(choice: Dictionary, units: Array, color: Color) -> void:
+	var groups: Array = choice.get("groups", [])
 	for u: Dictionary in units:
 		if not bool(u.get("alive", false)):
 			continue
-		var utype: int = int(u.get("type", 0))
+		var utype: int   = int(u.get("type", 0))
+		var from_col: int = int(u.get("col", 0))
+		var from_row: int = int(u.get("row", 0))
 		for group: Dictionary in groups:
 			if utype in (group.get("types", []) as Array):
-				var dx: int = int(group.get("dx", 0))
-				var dy: int = int(group.get("dy", 0))
-				var dest_col := clampi(int(u.get("col", 0)) + dx, 0, GameConstants.GRID_COLS - 1)
-				var dest_row := clampi(int(u.get("row", 0)) + dy * y_dir, 0, GameConstants.GRID_ROWS - 1)
-				_place_preview_tile(dest_col, dest_row)
+				var dest_col := clampi(from_col + int(group.get("dx", 0)), 0, GameConstants.GRID_COLS - 1)
+				var dest_row := clampi(from_row + int(group.get("dy", 0)), 0, GameConstants.GRID_ROWS - 1)
+				_place_dest_tile(dest_col, dest_row, color)
+				if from_col != dest_col or from_row != dest_row:
+					_place_arrow(from_col, from_row, dest_col, dest_row, color)
 				break
 
 func clear_preview() -> void:
@@ -46,22 +59,55 @@ func clear_preview() -> void:
 			n.queue_free()
 	preview_nodes.clear()
 
-func _place_preview_tile(col: int, row: int) -> void:
-	var mi := MeshInstance3D.new()
+func _place_dest_tile(col: int, row: int, color: Color) -> void:
+	var mi  := MeshInstance3D.new()
 	var box := BoxMesh.new()
-	box.size = Vector3(GameConstants.CELL_SIZE - 0.1, 0.06, GameConstants.CELL_SIZE - 0.1)
-	mi.mesh  = box
-	mi.position = Vector3(
-		float(col) * GameConstants.CELL_SIZE,
-		0.14,
-		float(row) * GameConstants.CELL_SIZE)
-	var mat := StandardMaterial3D.new()
-	mat.albedo_color    = Color(1.0, 0.9, 0.2, 0.55)
-	mat.transparency    = BaseMaterial3D.TRANSPARENCY_ALPHA
-	mat.shading_mode    = BaseMaterial3D.SHADING_MODE_UNSHADED
-	mi.material_override = mat
+	box.size    = Vector3(GameConstants.CELL_SIZE - 0.1, 0.06, GameConstants.CELL_SIZE - 0.1)
+	mi.mesh     = box
+	mi.position = Vector3(float(col) * GameConstants.CELL_SIZE, 0.14, float(row) * GameConstants.CELL_SIZE)
+	_apply_preview_mat(mi, color)
 	add_child(mi)
 	preview_nodes.append(mi)
+
+func _place_arrow(from_col: int, from_row: int, to_col: int, to_row: int, color: Color) -> void:
+	var cs: float = GameConstants.CELL_SIZE
+	var fp := Vector3(float(from_col) * cs, 0.18, float(from_row) * cs)
+	var tp := Vector3(float(to_col)   * cs, 0.18, float(to_row)   * cs)
+	var diff := tp - fp
+	if diff.length_squared() < 0.01:
+		return
+	var length := diff.length()
+	var dir    := diff.normalized()
+	# Vecteur perpendiculaire dans le plan XZ
+	var right  := Vector3(dir.z, 0.0, -dir.x)
+
+	# Tige de la flèche
+	var shaft      := MeshInstance3D.new()
+	var shaft_mesh := BoxMesh.new()
+	shaft_mesh.size = Vector3(0.10, 0.07, length * 0.72)
+	shaft.mesh      = shaft_mesh
+	shaft.position  = fp + diff * 0.36
+	shaft.basis     = Basis(right, Vector3.UP, dir)
+	_apply_preview_mat(shaft, color)
+	add_child(shaft)
+	preview_nodes.append(shaft)
+
+	# Tête (carré à la destination)
+	var head      := MeshInstance3D.new()
+	var head_mesh := BoxMesh.new()
+	head_mesh.size = Vector3(0.30, 0.09, 0.30)
+	head.mesh      = head_mesh
+	head.position  = tp
+	_apply_preview_mat(head, color.lightened(0.18))
+	add_child(head)
+	preview_nodes.append(head)
+
+func _apply_preview_mat(node: MeshInstance3D, color: Color) -> void:
+	var mat := StandardMaterial3D.new()
+	mat.albedo_color = color
+	mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	node.material_override = mat
 
 # ── Mise à jour des positions d'unités ────────────────────────────
 func update_units(p_units: Array, o_units: Array) -> void:
@@ -166,8 +212,11 @@ func _make_unit_node(u: Dictionary, is_player: bool) -> Node3D:
 
 # ── Caméra & éclairage ─────────────────────────────────────────────
 func _setup_camera() -> void:
-	camera.position         = Vector3(9.0, 26.0, 40.0)
-	camera.rotation_degrees = Vector3(-44.0, 0.0, 0.0)
+	# Vue quasi top-down : -78° d'inclinaison, 0° de rotation horizontale
+	# Grille 18×36 (CELL_SIZE=2) → centre monde ≈ (17, 0, 35)
+	camera.fov              = 65.0
+	camera.rotation_degrees = Vector3(-68.0, 0.0, 0.0)
+	camera.position         = Vector3(17.0, 45.0, 52.0)
 
 func _setup_lighting() -> void:
 	var light := DirectionalLight3D.new()

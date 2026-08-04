@@ -82,7 +82,7 @@ func _build_ui() -> void:
 	add_child(vb)
 
 	_step_lbl = Label.new()
-	_step_lbl.add_theme_font_size_override("font_size", 11)
+	_step_lbl.add_theme_font_size_override("font_size", 14)
 	_step_lbl.add_theme_color_override("font_color", Color(0.5, 0.5, 0.6))
 	vb.add_child(_step_lbl)
 

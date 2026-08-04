@@ -28,7 +28,7 @@ func _build_ui() -> void:
 	var sub := Label.new()
 	sub.text = "Bataille tactique narrative"
 	sub.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	sub.add_theme_font_size_override("font_size", 13)
+	sub.add_theme_font_size_override("font_size", 15)
 	sub.add_theme_color_override("font_color", Color(0.6, 0.6, 0.7))
 	vb.add_child(sub)
 

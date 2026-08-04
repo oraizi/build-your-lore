@@ -52,8 +52,8 @@ func _build_ui() -> void:
 	reset_btn.anchor_bottom = 0.0
 	reset_btn.offset_left   = -56.0
 	reset_btn.offset_right  = -8.0
-	reset_btn.offset_top    = 8.0
-	reset_btn.offset_bottom = 44.0
+	reset_btn.offset_top    = 6.0
+	reset_btn.offset_bottom = 50.0
 	reset_btn.pressed.connect(func():
 		GameData.reset()
 		EventBus.scene_requested.emit("main_menu"))
@@ -65,12 +65,15 @@ func _build_ui() -> void:
 	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	add_child(scroll)
 
+	var margin := MarginContainer.new()
+	margin.add_theme_constant_override("margin_left",  24)
+	margin.add_theme_constant_override("margin_right", 24)
+	margin.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	margin.size_flags_vertical   = Control.SIZE_EXPAND_FILL
+	scroll.add_child(margin)
 	var vb := VBoxContainer.new()
-	vb.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	vb.add_theme_constant_override("separation", 18)
-	vb.offset_left  = 24.0
-	vb.offset_right = -24.0
-	scroll.add_child(vb)
+	margin.add_child(vb)
 
 	# Marge haute
 	var top_spacer := Control.new()
@@ -86,17 +89,17 @@ func _build_ui() -> void:
 	_elo_lbl = _lbl("", 18, Color.WHITE)
 	vb.add_child(_elo_lbl)
 
-	_rank_lbl = _lbl("", 13, Color(0.7, 0.7, 0.8))
+	_rank_lbl = _lbl("", 14, Color(0.7, 0.7, 0.8))
 	vb.add_child(_rank_lbl)
 
 	vb.add_child(HSeparator.new())
 
-	_trait_lbl = _lbl("", 13, Color(0.7, 0.8, 0.7))
+	_trait_lbl = _lbl("", 14, Color(0.7, 0.8, 0.7))
 	vb.add_child(_trait_lbl)
 
 	_profile_lbl = Label.new()
 	_profile_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	_profile_lbl.add_theme_font_size_override("font_size", 12)
+	_profile_lbl.add_theme_font_size_override("font_size", 14)
 	_profile_lbl.add_theme_color_override("font_color", Color(0.7, 0.7, 0.75))
 	vb.add_child(_profile_lbl)
 

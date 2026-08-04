@@ -43,16 +43,28 @@ Et jamais :
 
 ## 3. Structure d'une Armée
 
-### Composition (14 unités total)
+### Composition (20 unités total)
 
 | Type | Quantité | Rôle |
 |---|---|---|
-| Pions | 7 | Ligne principale, occupation du terrain |
-| Tanks | 2 | Protection, encaissement, blocage |
-| Archers | 2 | Soutien à distance, pression |
-| Soigneurs | 2 | Soutien, récupération |
+| Pions | 10 | Ligne principale, occupation du terrain |
+| Tanks | 3 | Protection, encaissement, blocage |
+| Archers | 4 | Soutien à distance, pression |
+| Soigneurs | 2 | Soutien, récupération, aura morale passive |
 | Personnage Principal | 1 | Dirigeant, condition de victoire, soutien moral |
-| **Total** | **14** | |
+| **Total** | **20** | |
+
+### Disposition initiale (grille 18×36 — zone spawn joueur rows 31-35)
+
+| Rangée | Unités |
+|---|---|
+| Row 35 | Leader (col 8) |
+| Row 34 | Tank (col 3), Soigneur (col 6), Tank (col 8), Soigneur (col 11), Tank (col 13) |
+| Row 33 | Archer (col 1), Archer (col 6), Archer (col 11), Archer (col 16) |
+| Row 32 | Pion (cols 2, 5, 8, 11, 14) |
+| Row 31 | Pion (cols 1, 4, 7, 11, 15) |
+
+L'adversaire est placé en miroir : rows 0-4 (row = 35 − row_joueur).
 
 ### Condition de victoire
 Élimination du personnage principal adverse = **défaite immédiate**.
@@ -157,11 +169,45 @@ Selon le résultat, les décisions suivantes peuvent proposer :
 | Perdre un engagement | Baisse |
 | Pertes importantes en peu de tours | Baisse accélérée |
 | Intervention du personnage principal | Remontée ciblée |
+| Soigneur vivant à portée d'alliés | +1.5/tour (aura passive) |
 
 ### Effets
 - Influence tous les combats via la pondération des 5 facteurs
 - En situation parfaitement équilibrée : **le moral tranche**
 - Moral bas = armée plus fragile (jamais défaite automatique, jamais fuite automatique)
+
+### Quality deltas — Lecture de la formation adverse
+Le système calcule un bonus ou malus de moral selon la qualité tactique de la décision, au-delà du simple résultat du combat :
+
+| Décision | Condition | Delta moral |
+|---|---|---|
+| Flanc gauche | Flanc gauche adverse peu couvert (≤ 1 unité) | +5 |
+| Flanc droit | Flanc droit adverse peu couvert (≤ 1 unité) | +5 |
+| Tenaille | Adversaire concentré au centre (≥ 50% des unités) | +6 |
+| Assaut total | Adversaire peu de tanks en front (≤ 1) | +4 |
+| Tenir la ligne | Adversaire a beaucoup de tanks (≥ 2) | +4 |
+| Flanc gauche | Flanc gauche adverse bien couvert (≥ 3 unités) | −5 |
+| Flanc droit | Flanc droit adverse bien couvert (≥ 3 unités) | −5 |
+| Assaut total | Adversaire a beaucoup de tanks (≥ 3) | −6 |
+| Contre-pattern reconnu | Jouer counter sur pattern détecté (flanc, offensif, défensif) | +4 à +6 |
+| Contre-flanc spontané | Répondre au flanquement actuel de l'adversaire | +4 |
+| Assaut total moral désespéré | `full_assault` quand morale = desperate | pénalité |
+
+### Tracking du pattern adverse
+Le système enregistre les **3 derniers choix adverses** (`opp_action_history`) et détecte les patterns répétés :
+
+| Pattern détecté | Condition de déclenchement |
+|---|---|
+| `flanking_right` | ≥ 2 des 3 derniers choix à droite |
+| `flanking_left` | ≥ 2 des 3 derniers choix à gauche |
+| `always_offensive` | ≥ 2 des 3 derniers choix de type offensif |
+| `always_defensive` | ≥ 2 des 3 derniers choix de type défensif |
+| `mixed` | Pas de pattern dominant |
+
+Quand un pattern est détecté :
+1. Le contexte réactif narratif change (couche 1 de la phrase)
+2. Le choix counter-pattern voit son poids augmenté (+2) dans la sélection pondérée
+3. Un bonus de moral (+4 à +6) est appliqué si le joueur exploite correctement ce pattern
 
 ### Intervention du Personnage Principal
 **Déclencheur** — Les 3 conditions combinées ou partielles :
@@ -199,10 +245,50 @@ RÉSULTAT AFFICHÉ AU JOUEUR
 ```
 
 ### Règles de génération
-- Toujours 3 choix, jamais plus, jamais moins
+- Toujours 3 choix, jamais plus, jamais moins (1 offensif, 1 tactique, 1 défensif)
 - Les catégories (offensif / défensif / tactique) ne sont **jamais affichées**
 - Certains choix peuvent être des pièges — non signalés
 - La personnalité du dirigeant influence la **formulation uniquement**, pas les choix disponibles
+
+### Gates de filtrage — position_req (joueur)
+Chaque tactique peut être conditionnée par la position réelle des unités joueur relativement à la ligne de front adverse :
+
+| Gate | Description |
+|---|---|
+| `max_dist` | Au moins une unité du type spécifié à ≤ N rangées de l'ennemi |
+| `col_min` / `col_max` | Limite en colonne — vérifie que des unités sont côté gauche ou droit |
+| `requires_both` | Tanks ET pions vivants simultanément (requis pour tenaille) |
+| `terrain_proximity` | Une case du terrain cible dans N cases de déplacement |
+
+Valeurs actuelles pour la grille 18×36 :
+
+| Tactique | Gate positionnel |
+|---|---|
+| Assaut total | Au moins une unité (pion, tank, archer, soigneur) à ≤ 10 rows de l'ennemi |
+| Flanc gauche | Au moins un pion ou tank à ≤ 12 rows de l'ennemi, colonne ≤ 7 |
+| Flanc droit | Au moins un pion ou tank à ≤ 12 rows de l'ennemi, colonne ≥ 10 |
+| Tenaille | Tanks ET pions vivants |
+| Couverture archers | Au moins un archer à ≤ 8 rows de l'ennemi |
+| Embuscade forêt | Une case de forêt dans un rayon de 2 |
+| Défense rivière | Une case de rivière dans un rayon de 3 |
+| Prise des hauteurs | Une case de montagne dans un rayon de 2 |
+
+### Gates de filtrage — opp_req (formation adverse)
+Nouveau système qui gate les choix selon la formation actuelle de l'ennemi :
+
+| Champ | Description |
+|---|---|
+| `max_front_tanks` | Bloqué si l'adversaire a plus de N tanks dans un rayon de 4 rows du front |
+| `left_max_units` | Bloqué si le flanc gauche adverse (cols 0-5) est bien couvert |
+| `right_max_units` | Bloqué si le flanc droit adverse (cols 12-17) est bien couvert |
+| `center_min_ratio` | Disponible seulement si l'adversaire est concentré au centre (ratio ≥ seuil) |
+| `tanks_min_dist` | Bloqué si un tank adverse est à moins de N rangées du front joueur |
+| `opp_not_in_terrain` | Bloqué si un ennemi vivant occupe ce type de terrain (utile pour embuscade) |
+
+Seuils de zones colonnes (18 colonnes) :
+- Gauche : cols 0-5
+- Centre : cols 5-12
+- Droite : cols 12-17
 
 ### Impact de la personnalité sur la formulation
 
@@ -217,21 +303,46 @@ RÉSULTAT AFFICHÉ AU JOUEUR
 
 ## 8. La Carte
 
-### Principes
+### Grille de combat
+- **Dimensions** : 18 colonnes × 36 rangées (`CELL_SIZE = 2.0` unités Godot)
+- **Zone de combat** : rows 5-30 (26 rangées)
+- **Zone spawn joueur** : rows 31-35 (en bas)
+- **Zone spawn adversaire** : rows 0-4 (en haut)
+- Les armées avancent l'une vers l'autre en direction des rows opposées
+
+### Caméra
+- Vue quasi top-down portrait pour mobile 720×1280
+- FOV : 65°
+- Rotation : −68° sur l'axe X (inclinaison vers le bas)
+- Position : (17, 45, 52) — centrée horizontalement sur la grille 18 cols, légèrement décalée en profondeur
+- Aucun contrôle de caméra joueur — vue fixe
+
+### Principes cartographiques
 - **Symétrique** — aucun camp n'a d'avantage de position au départ
-- **Plusieurs cartes disponibles** — toutes symétriques
+- **5 cartes disponibles** — toutes symétriques autour de la ligne centrale (row ≈ 17.5)
 - L'équilibrage est prioritaire sur l'esthétique
 
+### Les 5 cartes (redessinées pour 18×36)
+
+| Carte | Description tactique |
+|---|---|
+| **Plaine Ouverte** | Forêts de coins, clusters de couvert, rivière brisée (brèche cols 7-10) |
+| **Les Gorges** | Couloir étroit cols 4-13, murs de montagne sur flancs (cols 0-3 et 14-17), rivière en travers |
+| **La Forêt Profonde** | Patches de forêt denses (haut/bas des flancs + centre dense rows 13-20), flancs ouverts |
+| **Le Delta Fluvial** | Deux bras de rivière (cols 1-3 et 14-16, rows 9-26), îlot central avec hauteurs et forêts |
+| **Les Hauteurs Brisées** | Montagnes dispersées en damier symétrique, rivière centrale (cols 6-11, rows 17-18) |
+
 ### Éléments de terrain
-- Forêts (dissimulation, mouvement ralenti)
-- Montagnes / hauteurs (avantage archer, défense)
-- Rochers / obstacles (blocage)
-- Rivières (ralentissement de traversée)
+- Forêts (couvert, dissimulation — bonus défensif +0.2)
+- Montagnes / hauteurs (avantage archer, défense — bonus +0.3)
+- Rivières (ralentissement de traversée — malus −0.1)
+- Plaine (neutre — pas de modificateur)
 
 ### Affichage des choix sur la carte
 - Les 3 choix apparaissent **superposés visuellement sur la carte**
-- Une **prévisualisation du mouvement** (flèche / tracé) montre où les unités vont
+- Une **prévisualisation du mouvement** (cases surbrillance translucide jaune) montre les destinations
 - Le joueur confirme après avoir vu le résultat visuel
+- L'affichage est entièrement 3D (Godot 4 — Node3D, MeshInstance3D, BoxMesh/CapsuleMesh)
 
 ---
 
@@ -275,7 +386,19 @@ RÉSULTAT AFFICHÉ AU JOUEUR
 | Visuels / Cosmétiques | Oui |
 | Réputation | Oui — système propre à chaque faction |
 | Événements narratifs | Oui |
-| Formulation des choix | Oui |
+| Formulation des choix | Oui — via `reactive_contexts` et `personality_closings` |
+
+### Contextes réactifs narratifs (reactive_contexts)
+Chaque fichier faction définit des formulations propres à son ton pour chacune des 10 situations tactiques. Les 4 patterns adverses ont maintenant des versions faction-flavored :
+
+| Clé de contexte | Ton Lézards (brutal) |
+|---|---|
+| `opp_flanking_right` | "Encore ce flanc droit. Nous connaissons leur chemin." |
+| `opp_flanking_left` | "Ce flanc gauche les obsède. Tenons-le et ils s'épuisent." |
+| `opp_always_offensive` | "Ils n'ont qu'un seul mode : charger. Laissons-les se briser." |
+| `opp_always_defensive` | "Défense totale. C'est l'aveu de leur faiblesse." |
+
+Chaque faction (Lézards, Égypte, Anges, Robots) adapte ces 4 contextes à son ton propre. Si la faction ne définit pas un contexte, le pool générique de `ChoicesPool.REACTIVE` est utilisé en fallback.
 
 ### Réputation
 - Système propre à chaque faction
@@ -338,14 +461,43 @@ Exemple : Tank standard → Tank impérial → Tank sacré → Tank royal
 ## 14. Notes Techniques
 
 ### Moteur
-- Unity
+- **Godot 4.7** — GDScript, rendu 3D
 
 ### Plateforme cible
-- Mobile (prioritaire)
+- Mobile portrait 720×1280 (prioritaire)
 - PC à terme
 
-### Architecture du moteur de règles
-À définir : arbres de décision, système de scoring contextuel, ou machine à états finis selon les contraintes de performance mobile.
+### Architecture implémentée
+
+#### Systèmes statiques (singletons fonctionnels — `class_name extends RefCounted`)
+| Classe | Rôle |
+|---|---|
+| `GameConstants` | Grille, stats, maps, enums, utilitaires |
+| `ChoicesPool` | Bibliothèque narrative : REACTIVE, TERRAIN_MOD, CORES, TACTICS |
+| `ChoiceGenerator` | Filtrage + sélection pondérée + assemblage des 4 couches |
+| `MoralSystem` | Lecture de situation, quality deltas, détection de pattern |
+| `CombatResolver` | Résolution des combats, calcul des pertes |
+| `PersonalitySystem` | Personnalité dominante, condition d'intervention leader |
+| `ReputationSystem` | Réputation par faction post-bataille |
+
+#### Scènes de combat
+| Scène / Nœud | Rôle |
+|---|---|
+| `GameManager` (Node) | Orchestrateur — phases, tours, timer, historique actions |
+| `GameBoard` (Node3D) | Rendu 3D grille + unités + prévisualisation |
+| `BattleUI` (Control) | Interface joueur — affichage des 3 choix, moral, timer |
+
+#### Autoloads
+| Autoload | Rôle |
+|---|---|
+| `GameData` | Données persistantes de session (faction, résultat, carry-over) |
+| `EventBus` | Bus de signaux global (moral_changed, casualties_occurred, etc.) |
+
+### Représentation 3D
+- Grille : `BoxMesh` par case, coloré selon terrain
+- Unités : `CapsuleMesh`, scale selon type (Leader ×1.4, Tank ×1.2, Healer ×0.85)
+- Prévisualisation : `BoxMesh` translucide jaune (alpha 0.55) sur les cases de destination
+- Éclairage : `DirectionalLight3D` + `WorldEnvironment` (fond sombre bleuté)
 
 ---
 

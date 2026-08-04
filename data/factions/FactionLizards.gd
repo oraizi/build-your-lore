@@ -77,6 +77,30 @@ const REACTIVE_CONTEXTS: Dictionary = {
 		"Que la bataille commence. Nous sommes prêts.",
 		"Territoire défendu. Que les intrus avancent.",
 	],
+	"opp_flanking_right": [
+		"Ils rampent toujours par la droite — les marais ont une mémoire.",
+		"Encore ce flanc droit. Nous connaissons leur chemin.",
+		"Leur tactique se répète. Fermons ce couloir une bonne fois.",
+		"Droite encore. Ils n'ont pas d'imagination. Nous, si.",
+	],
+	"opp_flanking_left": [
+		"Toujours ce flanc gauche. Ils croient nous surprendre.",
+		"Ils reviennent par la gauche. Le piège est déjà tendu.",
+		"Encore la gauche. Leur prévisibilité est notre avantage.",
+		"Ce flanc gauche les obsède. Tenons-le et ils s'épuisent.",
+	],
+	"opp_always_offensive": [
+		"Ils n'ont qu'un seul mode : charger. Laissons-les se briser.",
+		"Leur fougue est totale. Toujours attaquer — et toujours s'exposer.",
+		"Ils attaquent sans réfléchir. Les marais dévoreront leur élan.",
+		"Agressivité sans intelligence. C'est leur condamnation.",
+	],
+	"opp_always_defensive": [
+		"Ils se terrent comme des proies. Forçons leur tanière.",
+		"Attente permanente. Soit — nous briserons leurs lignes.",
+		"Défense totale. C'est l'aveu de leur faiblesse.",
+		"Ils se cachent derrière leurs boucliers. Contournons-les.",
+	],
 }
 
 static func get_data() -> Dictionary:

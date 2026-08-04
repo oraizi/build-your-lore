@@ -146,7 +146,7 @@ func _build_ui() -> void:
 
 	_text_lbl = Label.new()
 	_text_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	_text_lbl.add_theme_font_size_override("font_size", 13)
+	_text_lbl.add_theme_font_size_override("font_size", 14)
 	_text_lbl.add_theme_color_override("font_color", Color(0.85, 0.85, 0.9))
 	vb.add_child(_text_lbl)
 
@@ -161,7 +161,7 @@ func _build_ui() -> void:
 
 	_result_lbl = Label.new()
 	_result_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	_result_lbl.add_theme_font_size_override("font_size", 12)
+	_result_lbl.add_theme_font_size_override("font_size", 14)
 	_result_panel.add_child(_result_lbl)
 
 	_elo_lbl = Label.new()
@@ -171,7 +171,7 @@ func _build_ui() -> void:
 
 	_carry_lbl = Label.new()
 	_carry_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	_carry_lbl.add_theme_font_size_override("font_size", 11)
+	_carry_lbl.add_theme_font_size_override("font_size", 14)
 	_carry_lbl.add_theme_color_override("font_color", Color(1.0, 0.7, 0.3))
 	_carry_lbl.visible = false
 	_result_panel.add_child(_carry_lbl)

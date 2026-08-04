@@ -73,6 +73,30 @@ const REACTIVE_CONTEXTS: Dictionary = {
 		"Legionnaires — pour la gloire du Pharaon.",
 		"L'Égypte entre en guerre. Que l'ennemi tremble.",
 	],
+	"opp_flanking_right": [
+		"Ils contournent par la droite — une tactique de barbares sans mémoire.",
+		"Ce flanc droit encore. Thoth a écrit leur destin avant même la bataille.",
+		"Toujours la droite. L'Égypte a vu cela mille fois. Répondons.",
+		"Leur angle droit est leur seule idée. Nous avons des légions entières.",
+	],
+	"opp_flanking_left": [
+		"La gauche, encore. Ces barbares manquent d'originalité.",
+		"Ils reviennent par la gauche. Le Pharaon anticipe leurs mouvements.",
+		"Ce flanc gauche leur appartient, croyaient-ils. Reprenons-le.",
+		"Encore la gauche. L'Égypte s'adapte. Les barbares, non.",
+	],
+	"opp_always_offensive": [
+		"Ils attaquent sans cesse — leur rage est leur faiblesse.",
+		"Agressivité permanente. L'Égypte a brisé des empires plus forts.",
+		"Toujours charger. C'est l'instinct des peuples sans civilisation.",
+		"Leur offensive ne cesse pas. Laissons-les s'épuiser sur nos lignes.",
+	],
+	"opp_always_defensive": [
+		"Ils se murèrent derrière leurs lignes. Cela ne les sauvera pas.",
+		"Défense totale. Une posture d'esclave, pas d'un peuple libre.",
+		"Ils attendent. L'Égypte n'attend pas — elle conquiert.",
+		"Leur passivité est un aveu. Prenons ce qu'ils refusent de défendre.",
+	],
 }
 
 static func get_data() -> Dictionary:

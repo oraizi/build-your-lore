@@ -73,6 +73,30 @@ const REACTIVE_CONTEXTS: Dictionary = {
 		"Analyse du terrain complète. Début des hostilités.",
 		"Initialisation du combat. Tous les systèmes sont opérationnels.",
 	],
+	"opp_flanking_right": [
+		"Pattern détecté : contournement droit récurrent. Contre-mesure chargée.",
+		"Flanc droit utilisé 2+ fois. Probabilité de récurrence : élevée. Anticipons.",
+		"Leur boucle tactique droite est identifiée. Exploitation en cours.",
+		"Déviation droite répétée confirmée. Repositionnement optimal calculé.",
+	],
+	"opp_flanking_left": [
+		"Pattern détecté : contournement gauche récurrent. Adaptation engagée.",
+		"Flanc gauche réutilisé. Données suffisantes pour neutralisation.",
+		"Leur boucle tactique gauche est dans nos paramètres. Répondons.",
+		"Contournement gauche indexé. Contre-protocole en attente d'exécution.",
+	],
+	"opp_always_offensive": [
+		"Mode offensif permanent détecté. Protocole d'absorption et contre-attaque activé.",
+		"L'ennemi attaque à chaque cycle. Données exploitables. Préparons la réponse.",
+		"Agressivité systématique confirmée. Vulnérabilité calculée : flancs exposés.",
+		"Boucle offensive ennemie identifiée. Redirection de leurs vecteurs d'attaque.",
+	],
+	"opp_always_defensive": [
+		"Posture défensive permanente détectée. Pression maximale recommandée.",
+		"L'ennemi ne contre-attaque pas. Avance méthodique activée.",
+		"Défense statique confirmée. Initiative totale disponible. Exploitons-la.",
+		"Passivité ennemie indexée. Protocole d'encerclement progressif engagé.",
+	],
 }
 
 static func get_data() -> Dictionary:

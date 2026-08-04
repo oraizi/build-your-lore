@@ -18,6 +18,30 @@ extends RefCounted
 # Utilisé par : ChoiceGenerator selon opponent_last_action + board_state
 
 const REACTIVE: Dictionary = {
+	"opp_flanking_right": [
+		"Ils contournent toujours par la droite —",
+		"Leur stratégie de flanc droit est prévisible —",
+		"Trois fois par la droite — ils ne changent pas —",
+		"Ils reviennent encore sur notre flanc droit —",
+	],
+	"opp_flanking_left": [
+		"Ils reviennent encore par la gauche —",
+		"Le flanc gauche est leur obsession —",
+		"Trois fois par la gauche — ils s'y accrochent —",
+		"Leur manœuvre gauche est devenue prévisible —",
+	],
+	"opp_always_offensive": [
+		"L'ennemi attaque sans relâche —",
+		"Ils n'ont que l'assaut en tête —",
+		"Leur agressivité constante est une faiblesse —",
+		"Ils chargent tour après tour — préparons la riposte —",
+	],
+	"opp_always_defensive": [
+		"Ils se terrent obstinément —",
+		"L'ennemi refuse de bouger —",
+		"Leur passivité est une invitation à frapper —",
+		"Ils se cachent derrière leurs lignes — profitons-en —",
+	],
 	"opp_offensive": [
 		"Leur assaut vient de commencer —",
 		"Ils ont chargé ce tour —",
@@ -449,7 +473,9 @@ const TACTICS: Dictionary = {
 			{"types": [3, 0], "dx": 0, "dy":  0},
 		],
 		"weights": {"impitoyable": 3, "arrogant": 2, "honorable": 1, "humble": 0},
-		"blocked_if": ["desperate"],  # verrouillé si moral désespéré
+		"blocked_if": ["desperate"],
+		"position_req": {"max_dist": 10, "types": [4, 1, 2, 3]},
+		"opp_req": {"max_front_tanks": 2},
 	},
 	"left_flank": {
 		"type": "offensive", "terrain_req": -1, "morale_mod": 6.0,
@@ -462,6 +488,8 @@ const TACTICS: Dictionary = {
 		],
 		"weights": {"arrogant": 3, "impitoyable": 2, "honorable": 1, "humble": 1},
 		"blocked_if": [],
+		"position_req": {"max_dist": 12, "types": [4, 1], "col_max": 7},
+		"opp_req": {"left_max_units": 1},
 	},
 	"right_flank": {
 		"type": "offensive", "terrain_req": -1, "morale_mod": 6.0,
@@ -474,6 +502,8 @@ const TACTICS: Dictionary = {
 		],
 		"weights": {"arrogant": 3, "impitoyable": 2, "honorable": 1, "humble": 1},
 		"blocked_if": [],
+		"position_req": {"max_dist": 12, "types": [4, 1], "col_min": 10},
+		"opp_req": {"right_max_units": 1},
 	},
 	"pincer": {
 		"type": "tactical", "terrain_req": -1, "morale_mod": 7.0,
@@ -486,6 +516,8 @@ const TACTICS: Dictionary = {
 		],
 		"weights": {"humble": 3, "honorable": 2, "arrogant": 2, "impitoyable": 1},
 		"blocked_if": [],
+		"position_req": {"requires_both": true},
+		"opp_req": {"center_min_ratio": 0.4},
 	},
 	"hold_line": {
 		"type": "tactical", "terrain_req": -1, "morale_mod": 3.0,
@@ -510,6 +542,7 @@ const TACTICS: Dictionary = {
 		],
 		"weights": {"humble": 3, "honorable": 2, "arrogant": 1, "impitoyable": 1},
 		"blocked_if": [],
+		"position_req": {"max_dist": 8, "types": [2]},
 	},
 	"retreat_heal": {
 		"type": "defensive", "terrain_req": -1, "morale_mod": -2.0,
@@ -523,6 +556,7 @@ const TACTICS: Dictionary = {
 		],
 		"weights": {"humble": 3, "honorable": 1, "arrogant": 0, "impitoyable": 0},
 		"blocked_if": [],
+		"opp_req": {"tanks_min_dist": 6},
 	},
 	"consolidate": {
 		"type": "defensive", "terrain_req": -1, "morale_mod": 2.0,
@@ -546,6 +580,8 @@ const TACTICS: Dictionary = {
 		],
 		"weights": {"humble": 3, "honorable": 2, "impitoyable": 1, "arrogant": 0},
 		"blocked_if": [],
+		"position_req": {"terrain_proximity": 2, "terrain": 1},
+		"opp_req": {"opp_not_in_terrain": 1},
 	},
 	"river_hold": {
 		"type": "defensive", "terrain_req": 3, "morale_mod": 9.0,
@@ -557,6 +593,7 @@ const TACTICS: Dictionary = {
 		],
 		"weights": {"honorable": 3, "humble": 2, "impitoyable": 1, "arrogant": 0},
 		"blocked_if": [],
+		"position_req": {"terrain_proximity": 3, "terrain": 3},
 	},
 	"mountain_position": {
 		"type": "offensive", "terrain_req": 2, "morale_mod": 10.0,
@@ -569,6 +606,7 @@ const TACTICS: Dictionary = {
 		],
 		"weights": {"humble": 3, "honorable": 2, "arrogant": 1, "impitoyable": 0},
 		"blocked_if": [],
+		"position_req": {"terrain_proximity": 2, "terrain": 2},
 	},
 	"leader_intervention": {
 		"type": "tactical", "terrain_req": -1, "morale_mod": 10.0,

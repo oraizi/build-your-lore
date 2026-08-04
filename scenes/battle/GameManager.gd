@@ -8,6 +8,7 @@ signal turn_ended(result: Dictionary)
 signal game_over(winner: String)
 signal choices_ready(player_choices: Array, allow_intervention: bool)
 signal situation_updated(situation: Dictionary)
+signal forfeit_warning(turns_without_decision: int)  # 1, 2 → avertissement ; 3 → forfait
 
 var current_phase:  Phase  = Phase.DECISION
 var turn:           int    = 1
@@ -36,6 +37,10 @@ var we_lost_units_this_turn: bool = false
 var is_over:  bool   = false
 var winner:   String = ""
 
+var no_decision_turns: int = 0   # tours consécutifs sans décision du joueur
+
+var opp_action_history: Array = []   # max 3 entrées {type, dir} — détection de patterns
+
 # Carry-over depuis post-bataille précédente
 var carry_over: Dictionary = {}
 
@@ -56,7 +61,7 @@ func _process(delta: float) -> void:
 		if timer <= 0.0:
 			timer = 0.0
 			timer_active = false
-			_auto_select()
+			_on_timer_expired()
 
 # ── Post-init (deferred, après que tous les siblings soient prêts) ──
 func _post_init() -> void:
@@ -89,38 +94,43 @@ func _create_army(faction: String, is_player: bool) -> Array:
 	var idx: int = 0
 
 	var layout: Array = [
-		{"type": GameConstants.UnitType.LEADER, "col": 4, "row": 13},
-		{"type": GameConstants.UnitType.TANK,   "col": 1, "row": 12},
-		{"type": GameConstants.UnitType.TANK,   "col": 5, "row": 12},
-		{"type": GameConstants.UnitType.TANK,   "col": 8, "row": 12},
-		{"type": GameConstants.UnitType.HEALER, "col": 3, "row": 12},
-		{"type": GameConstants.UnitType.HEALER, "col": 7, "row": 12},
-		{"type": GameConstants.UnitType.ARCHER, "col": 0, "row": 11},
-		{"type": GameConstants.UnitType.ARCHER, "col": 3, "row": 11},
-		{"type": GameConstants.UnitType.ARCHER, "col": 6, "row": 11},
-		{"type": GameConstants.UnitType.ARCHER, "col": 9, "row": 11},
-		{"type": GameConstants.UnitType.PAWN,   "col": 1, "row": 10},
-		{"type": GameConstants.UnitType.PAWN,   "col": 3, "row": 10},
-		{"type": GameConstants.UnitType.PAWN,   "col": 5, "row": 10},
-		{"type": GameConstants.UnitType.PAWN,   "col": 7, "row": 10},
-		{"type": GameConstants.UnitType.PAWN,   "col": 9, "row": 10},
-		{"type": GameConstants.UnitType.PAWN,   "col": 0, "row": 9},
-		{"type": GameConstants.UnitType.PAWN,   "col": 2, "row": 9},
-		{"type": GameConstants.UnitType.PAWN,   "col": 4, "row": 9},
-		{"type": GameConstants.UnitType.PAWN,   "col": 6, "row": 9},
-		{"type": GameConstants.UnitType.PAWN,   "col": 8, "row": 9},
+		# Grille 18×36 — joueur spawn rows 31-35 (cols 0-17)
+		{"type": GameConstants.UnitType.LEADER, "col": 8,  "row": 35},
+		{"type": GameConstants.UnitType.TANK,   "col": 3,  "row": 34},
+		{"type": GameConstants.UnitType.HEALER, "col": 6,  "row": 34},
+		{"type": GameConstants.UnitType.TANK,   "col": 8,  "row": 34},
+		{"type": GameConstants.UnitType.HEALER, "col": 11, "row": 34},
+		{"type": GameConstants.UnitType.TANK,   "col": 13, "row": 34},
+		{"type": GameConstants.UnitType.ARCHER, "col": 1,  "row": 33},
+		{"type": GameConstants.UnitType.ARCHER, "col": 6,  "row": 33},
+		{"type": GameConstants.UnitType.ARCHER, "col": 11, "row": 33},
+		{"type": GameConstants.UnitType.ARCHER, "col": 16, "row": 33},
+		{"type": GameConstants.UnitType.PAWN,   "col": 2,  "row": 32},
+		{"type": GameConstants.UnitType.PAWN,   "col": 5,  "row": 32},
+		{"type": GameConstants.UnitType.PAWN,   "col": 8,  "row": 32},
+		{"type": GameConstants.UnitType.PAWN,   "col": 11, "row": 32},
+		{"type": GameConstants.UnitType.PAWN,   "col": 14, "row": 32},
+		{"type": GameConstants.UnitType.PAWN,   "col": 1,  "row": 31},
+		{"type": GameConstants.UnitType.PAWN,   "col": 4,  "row": 31},
+		{"type": GameConstants.UnitType.PAWN,   "col": 7,  "row": 31},
+		{"type": GameConstants.UnitType.PAWN,   "col": 11, "row": 31},
+		{"type": GameConstants.UnitType.PAWN,   "col": 15, "row": 31},
 	]
 
 	for entry: Dictionary in layout:
 		var row_val: int    = int(entry.get("row", 0))
 		var final_row: int  = row_val if is_player else (GameConstants.GRID_ROWS - 1 - row_val)
+		var utype: int      = int(entry.get("type", GameConstants.UnitType.PAWN))
+		var max_hp: int     = int(GameConstants.UNIT_STATS[utype].get("max_hp", 3))
 		units.append({
 			"id":      "%s%d" % [prefix, idx],
-			"type":    int(entry.get("type", GameConstants.UnitType.PAWN)),
+			"type":    utype,
 			"faction": faction,
 			"col":     int(entry.get("col", 0)),
 			"row":     final_row,
 			"alive":   true,
+			"hp":      max_hp,
+			"max_hp":  max_hp,
 		})
 		idx += 1
 	return units
@@ -130,7 +140,7 @@ func _refresh_situation() -> void:
 	situation = MoralSystem.read_situation(
 		map_id, player_units, opponent_units,
 		player_moral, opponent_moral,
-		last_opp_action, turn, p_casualties_total)
+		last_opp_action, turn, p_casualties_total, opp_action_history)
 	situation["we_lost_units_this_turn"] = we_lost_units_this_turn
 	situation_updated.emit(situation)
 
@@ -140,9 +150,9 @@ func _generate_choices() -> void:
 	var allow_interv: bool   = PersonalitySystem.can_intervene(player_moral, p_casualties_total, turn)
 
 	player_choices   = ChoiceGenerator.generate(
-		map_id, player_units, dom, player_moral, situation, faction_data, allow_interv)
+		map_id, player_units, opponent_units, dom, player_moral, situation, faction_data, allow_interv)
 	opponent_choices = ChoiceGenerator.generate_opponent(
-		map_id, opponent_units, _opponent_faction(), opponent_moral, situation)
+		map_id, opponent_units, player_units, _opponent_faction(), opponent_moral, situation)
 
 	choices_ready.emit(player_choices, allow_interv)
 
@@ -150,20 +160,46 @@ func _generate_choices() -> void:
 func select_choice(idx: int) -> void:
 	if current_phase != Phase.DECISION or player_sel >= 0:
 		return
+	no_decision_turns = 0   # décision manuelle → reset compteur
 	player_sel = idx
-	# IA répond immédiatement
 	_resolve_opponent()
 
-func _auto_select() -> void:
+func _on_timer_expired() -> void:
+	no_decision_turns += 1
+	forfeit_warning.emit(no_decision_turns)
+
+	if no_decision_turns >= 3:
+		_declare_forfeit()
+		return
+
+	# Pas encore forfait → auto-joue le pire choix (pénalité)
+	_auto_select_worst()
+
+func _auto_select_worst() -> void:
+	# Choisit le choix avec le poids le plus faible = le moins adapté à la personnalité
 	var dom: String = PersonalitySystem.get_dominant()
-	var best := 0
-	var best_w := -1.0
+	var worst := 0
+	var worst_w := 999.0
 	for i: int in range(player_choices.size()):
 		var w: float = float(player_choices[i].get("weights", {}).get(dom, 0))
-		if w > best_w:
-			best_w = w
-			best   = i
-	select_choice(best)
+		if w < worst_w:
+			worst_w = w
+			worst   = i
+	player_sel = worst
+	_resolve_opponent()
+
+func _declare_forfeit() -> void:
+	if is_over:
+		return
+	is_over = true
+	winner  = "opponent"
+	timer_active = false
+	GameData.last_battle_winner      = "opponent"
+	GameData.last_battle_opp_faction = _opponent_faction()
+	GameData.last_battle_opp_morale  = opponent_moral
+	ReputationSystem.apply_battle_result(GameData.faction_id, false)
+	game_over.emit("opponent")
+	EventBus.game_over.emit("opponent")
 
 func _resolve_opponent() -> void:
 	var dom: String = ChoiceGenerator._faction_dominant(_opponent_faction())
@@ -175,6 +211,16 @@ func _resolve_opponent() -> void:
 			best_w = w
 			best   = i
 	opponent_sel = best
+
+	# Enregistrer l'action adversaire dans l'historique (max 3 tours)
+	var o_choice: Dictionary = opponent_choices[opponent_sel]
+	opp_action_history.append({
+		"type": str(o_choice.get("type", "tactical")),
+		"dir":  _detect_direction(o_choice),
+	})
+	if opp_action_history.size() > 3:
+		opp_action_history.pop_front()
+
 	_set_phase(Phase.REVEAL)
 	get_tree().create_timer(1.0).timeout.connect(_execute_combat, CONNECT_ONE_SHOT)
 
@@ -197,11 +243,17 @@ func _execute_combat() -> void:
 		p_choice, o_choice,
 		map_id, situation)
 
-	# Appliquer les pertes
+	# Appliquer les pertes (HP-based — les ids des morts sont dans le résultat)
 	we_lost_units_this_turn = result.get("p_casualties", []).size() > 0
 	player_units   = CombatResolver.apply_casualties(player_units,   result.get("p_casualties", []))
 	opponent_units = CombatResolver.apply_casualties(opponent_units, result.get("o_casualties", []))
 	p_casualties_total += result.get("p_casualties", []).size()
+
+	# Healer passif : soin HP + aura morale après chaque combat
+	var p_moral_aura: float = _apply_healer_passives(player_units, true)
+	var o_moral_aura: float = _apply_healer_passives(opponent_units, false)
+	player_moral   = clampf(player_moral   + p_moral_aura, GameConstants.MORAL_MIN, GameConstants.MORAL_MAX)
+	opponent_moral = clampf(opponent_moral + o_moral_aura, GameConstants.MORAL_MIN, GameConstants.MORAL_MAX)
 
 	# Mettre à jour le moral
 	var old_p := player_moral
@@ -253,6 +305,34 @@ func next_turn() -> void:
 	_refresh_situation()
 	_generate_choices()
 	_set_phase(Phase.DECISION)
+
+func surrender() -> void:
+	_declare_forfeit()
+
+# Retourne le bonus de moral total apporté par les healers ce tour
+func _apply_healer_passives(units: Array, _is_player: bool) -> float:
+	var moral_gain: float = 0.0
+	var stats: Dictionary = GameConstants.UNIT_STATS
+	for healer: Dictionary in units:
+		if not bool(healer.get("alive", false)):
+			continue
+		if int(healer.get("type", -1)) != GameConstants.UnitType.HEALER:
+			continue
+		var h_col: int    = int(healer.get("col", 0))
+		var h_row: int    = int(healer.get("row", 0))
+		var radius: int   = int(stats[GameConstants.UnitType.HEALER].get("heal_radius", 2))
+		var heal: int     = int(stats[GameConstants.UnitType.HEALER].get("heal_per_turn", 1))
+		var aura: float   = float(stats[GameConstants.UnitType.HEALER].get("morale_aura", 1.5))
+		for ally: Dictionary in units:
+			if not bool(ally.get("alive", false)) or ally.get("id", "") == healer.get("id", ""):
+				continue
+			var dist: int = maxi(absi(int(ally.get("col",0)) - h_col), absi(int(ally.get("row",0)) - h_row))
+			if dist <= radius:
+				var ally_type: int  = int(ally.get("type", 0))
+				var max_hp: int     = int(stats[ally_type].get("max_hp", 3))
+				ally["hp"] = mini(int(ally.get("hp", 0)) + heal, max_hp)
+		moral_gain += aura
+	return moral_gain
 
 func apply_carry_over_for_next_game(co: Dictionary) -> void:
 	carry_over = co

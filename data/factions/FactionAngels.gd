@@ -73,6 +73,30 @@ const REACTIVE_CONTEXTS: Dictionary = {
 		"Nos ailes portent le poids de la mission. En avant.",
 		"Que les ténèbres connaissent aujourd'hui leur limite.",
 	],
+	"opp_flanking_right": [
+		"Les ténèbres glissent toujours par la droite — leur chemin est connu.",
+		"Ce flanc droit répété trahit leur âme. Fermons-le avec grâce.",
+		"Ils reviennent par la droite. La lumière voit au-delà de leurs ruses.",
+		"Encore la droite. Leur schéma est prévisible ; notre réponse, non.",
+	],
+	"opp_flanking_left": [
+		"La gauche encore. Les ténèbres répètent leurs erreurs.",
+		"Ce flanc gauche est leur refuge habituel. Illuminons-le.",
+		"Ils reviennent par la gauche. La lumière anticipe ce qu'ils croient cacher.",
+		"Encore cette gauche. Notre mission est de les guider hors de leurs ombres.",
+	],
+	"opp_always_offensive": [
+		"Ils attaquent sans relâche — la rage des ténèbres est sans sagesse.",
+		"Leur furie offensive ne connaît pas la raison. La lumière, si.",
+		"Toujours charger. C'est le signe d'une âme sans paix.",
+		"Leur agressivité est constante. Que notre calme soit notre force.",
+	],
+	"opp_always_defensive": [
+		"Ils se réfugient dans l'ombre. Que la lumière les en extirpe.",
+		"Passivité totale. Ce n'est pas la paix — c'est la peur.",
+		"Ils se terrent. Nous devons porter la lumière jusque dans leurs lignes.",
+		"Leur repli permanent est une invitation. Avançons avec certitude.",
+	],
 }
 
 static func get_data() -> Dictionary:

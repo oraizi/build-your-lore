@@ -9,7 +9,8 @@ static func read_situation(
 		p_morale: float, o_morale: float,
 		last_opp_action: Dictionary,
 		turn: int,
-		p_casualties_total: int) -> Dictionary:
+		p_casualties_total: int,
+		opp_action_history: Array = []) -> Dictionary:
 
 	var p_alive := _alive_units(p_units)
 	var o_alive := _alive_units(o_units)
@@ -27,11 +28,25 @@ static func read_situation(
 		"momentum":          _momentum(p_morale, o_morale, p_casualties_total),
 		"terrain_near_front": _terrain_near_front(map_id, p_units),
 		"we_winning":        p_morale > o_morale + 10.0,
-		"we_lost_units_this_turn": false,  # mis à jour par GameManager après résolution
+		"we_lost_units_this_turn": false,
+		"opp_pattern":       _detect_pattern(opp_action_history),
+		# Positions adverses — utilisées pour les gates et les quality deltas
+		"opp_left_units":    _count_units_in_cols(o_units, 0, 5),
+		"opp_right_units":   _count_units_in_cols(o_units, 12, 17),
+		"opp_center_ratio":  _opp_center_ratio(o_units),
+		"opp_front_tanks":   _opp_front_tanks(o_units, p_units),
 	}
 
 # ── Tag de contexte réactif pour la bibliothèque de phrases ───────
 static func reactive_context_key(situation: Dictionary) -> String:
+	# Patterns répétés de l'adversaire — priorité maximale pour la narrativité
+	var pattern: String = situation.get("opp_pattern", "unknown")
+	if pattern == "flanking_right":    return "opp_flanking_right"
+	if pattern == "flanking_left":     return "opp_flanking_left"
+	if pattern == "always_offensive":  return "opp_always_offensive"
+	if pattern == "always_defensive":  return "opp_always_defensive"
+
+	# Checks one-shot existants
 	if situation.get("we_lost_units_this_turn", false):
 		return "we_lost_units"
 	if situation.get("we_winning", false):
@@ -87,6 +102,31 @@ static func compute_decision_quality_delta(
 	# Mauvaise décision : défensif quand on gagne et moral haut
 	if situation.get("we_winning", false) and morale_state == "confident" and choice_type == "defensive":
 		quality_mod -= 3.0
+
+	# Bonus de counter si le joueur exploite un pattern adverse détecté
+	var pattern: String = situation.get("opp_pattern", "unknown")
+	if pattern == "flanking_right"   and choice.get("id", "") == "left_flank":   quality_mod += 6.0
+	if pattern == "flanking_left"    and choice.get("id", "") == "right_flank":  quality_mod += 6.0
+	if pattern == "always_offensive" and choice_type == "defensive":             quality_mod += 4.0
+	if pattern == "always_defensive" and choice_type == "offensive":             quality_mod += 4.0
+
+	# Bonus/malus selon lecture correcte de la formation adverse
+	var opp_left:   int   = int(situation.get("opp_left_units",   99))
+	var opp_right:  int   = int(situation.get("opp_right_units",  99))
+	var opp_center: float = float(situation.get("opp_center_ratio", 0.0))
+	var opp_tanks:  int   = int(situation.get("opp_front_tanks",   0))
+
+	# Bonne lecture → bonus
+	if choice.get("id", "") == "left_flank"   and opp_left  <= 1: quality_mod += 5.0
+	if choice.get("id", "") == "right_flank"  and opp_right <= 1: quality_mod += 5.0
+	if choice.get("id", "") == "pincer"       and opp_center >= 0.5: quality_mod += 6.0
+	if choice.get("id", "") == "full_assault" and opp_tanks <= 1:  quality_mod += 4.0
+	if choice.get("id", "") == "hold_line"    and opp_tanks >= 2:  quality_mod += 4.0
+
+	# Mauvaise lecture → malus (au-delà du gate — si le choix passe quand même)
+	if choice.get("id", "") == "left_flank"   and opp_left  >= 3: quality_mod -= 5.0
+	if choice.get("id", "") == "right_flank"  and opp_right >= 3: quality_mod -= 5.0
+	if choice.get("id", "") == "full_assault" and opp_tanks >= 3: quality_mod -= 6.0
 
 	return base_mod + quality_mod
 
@@ -169,6 +209,58 @@ static func _momentum(p_morale: float, o_morale: float, casualties: int) -> Stri
 	if diff > 10.0 and casualties < 3: return "winning"
 	if diff < -10.0 or casualties >= 5: return "losing"
 	return "neutral"
+
+static func _detect_pattern(history: Array) -> String:
+	if history.size() < 2:
+		return "unknown"
+	var off_count: int   = 0
+	var def_count: int   = 0
+	var right_count: int = 0
+	var left_count: int  = 0
+	for h: Dictionary in history:
+		var t: String = str(h.get("type", "tactical"))
+		var d: String = str(h.get("dir",  "center"))
+		if t == "offensive": off_count   += 1
+		if t == "defensive": def_count   += 1
+		if d == "right":     right_count += 1
+		if d == "left":      left_count  += 1
+	if off_count   >= 2: return "always_offensive"
+	if def_count   >= 2: return "always_defensive"
+	if right_count >= 2: return "flanking_right"
+	if left_count  >= 2: return "flanking_left"
+	return "mixed"
+
+static func _count_units_in_cols(units: Array, col_min: int, col_max: int) -> int:
+	var count: int = 0
+	for u: Dictionary in units:
+		if bool(u.get("alive", false)):
+			var c: int = int(u.get("col", 0))
+			if c >= col_min and c <= col_max:
+				count += 1
+	return count
+
+static func _opp_center_ratio(o_units: Array) -> float:
+	var total: int  = 0
+	var center: int = 0
+	for u: Dictionary in o_units:
+		if bool(u.get("alive", false)):
+			total += 1
+			var c: int = int(u.get("col", 0))
+			if c >= 5 and c <= 12:
+				center += 1
+	return float(center) / float(maxi(total, 1))
+
+static func _opp_front_tanks(o_units: Array, p_units: Array) -> int:
+	var p_front: int = GameConstants.GRID_ROWS
+	for u: Dictionary in p_units:
+		if bool(u.get("alive", false)):
+			p_front = mini(p_front, int(u.get("row", GameConstants.GRID_ROWS)))
+	var count: int = 0
+	for u: Dictionary in o_units:
+		if bool(u.get("alive", false)) and int(u.get("type", -1)) == GameConstants.UnitType.TANK:
+			if absi(int(u.get("row", 0)) - p_front) <= 4:
+				count += 1
+	return count
 
 static func _terrain_near_front(map_id: String, units: Array) -> Array:
 	var min_row := GameConstants.GRID_ROWS
