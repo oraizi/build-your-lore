@@ -58,11 +58,7 @@ func _on_choices_ready(choices: Array, _allow_intervention: bool) -> void:
 		btn.visible = true
 		btn.text    = choices[i].get("narrative", "?")
 
-	# Afficher les 3 destinations directement sur la carte (mobile — pas de hover)
-	game_board.show_all_previews(choices, game_manager.player_units)
-
 func _on_choice_pressed(idx: int) -> void:
-	game_board.clear_preview()
 	game_manager.select_choice(idx)
 	_reveal_lbl.text = "Décision confirmée. En attente de résolution..."
 

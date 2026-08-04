@@ -1,0 +1,265 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+  <title>Build Your Lore — Preview</title>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    html { height: 100%; background: #04040c; }
+    body {
+      height: 100dvh;
+      max-width: 430px;
+      margin: 0 auto;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+      background: #07070e;
+      color: #dddde8;
+      font-family: system-ui, -apple-system, "Helvetica Neue", sans-serif;
+    }
+
+    /* ── Top bar ── */
+    #top {
+      flex-shrink: 0;
+      height: 52px;
+      background: rgba(5, 5, 16, 0.97);
+      border-bottom: 1px solid #18183a;
+      display: flex;
+      align-items: center;
+      padding: 0 14px;
+    }
+    #top .back  { font-size: 14px; color: #5555aa; flex: 1; }
+    #top .turn  { font-size: 14px; color: #bbbbcc; text-align: center; flex: 1; }
+    #top .timer { font-size: 28px; font-weight: 700; color: #ffd633; min-width: 44px; text-align: center; }
+    #top .map   { font-size: 12px; color: #505070; flex: 1; text-align: right; }
+
+    /* ── Three.js canvas ── */
+    #wrap {
+      flex: 1;
+      position: relative;
+      overflow: hidden;
+      min-height: 0;
+    }
+    canvas { width: 100%; height: 100%; display: block; }
+
+
+    /* ── Bottom panel ── */
+    #panel {
+      flex-shrink: 0;
+      background: #0c0c1a;
+      border-top: 2px solid #1a1a3a;
+      padding: 12px 14px 18px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .moral-row {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+    .moral-side { flex: 1; min-width: 0; }
+    .moral-name {
+      font-size: 12px;
+      font-weight: 700;
+      letter-spacing: 0.06em;
+      margin-bottom: 4px;
+    }
+    .bar-bg  { height: 8px; background: #16162a; border-radius: 4px; overflow: hidden; }
+    .bar-fill { height: 100%; border-radius: 4px; }
+
+    .surrender {
+      flex-shrink: 0;
+      background: #12122a;
+      border: 1px solid #28285a;
+      color: #6666aa;
+      font-size: 13px;
+      padding: 0 12px;
+      height: 44px;
+      border-radius: 8px;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+    .surrender:active { opacity: 0.7; }
+
+    .sep { height: 1px; background: #18183a; }
+
+    /* Choice buttons */
+    .choices { display: flex; flex-direction: column; gap: 7px; }
+    .btn {
+      border-radius: 10px;
+      padding: 11px 14px;
+      font-size: 14px;
+      line-height: 1.45;
+      text-align: left;
+      cursor: pointer;
+      border: 2px solid;
+      min-height: 52px;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      transition: opacity 0.1s;
+    }
+    .btn:active { opacity: 0.65; }
+    .dot { width: 10px; height: 10px; border-radius: 50%; flex-shrink: 0; }
+    .btn-a { background: rgba(200,50,50,.13); border-color: rgba(200,50,50,.45); color: #f4a0a0; }
+    .btn-b { background: rgba(200,170,30,.13); border-color: rgba(200,170,30,.45); color: #f0d880; }
+    .btn-c { background: rgba(50,90,210,.13); border-color: rgba(50,90,210,.45); color: #90b0f8; }
+  </style>
+</head>
+<body>
+
+  <div id="top">
+    <span class="back">← Hub</span>
+    <span class="turn">TOUR 3</span>
+    <span class="timer">18</span>
+    <span class="map">La Plaine Ouverte</span>
+  </div>
+
+  <div id="wrap">
+    <canvas id="c"></canvas>
+  </div>
+
+  <div id="panel">
+    <div class="moral-row">
+      <div class="moral-side">
+        <div class="moral-name" style="color:#3ac870">JOUEUR</div>
+        <div class="bar-bg"><div class="bar-fill" style="background:#3ac870;width:68%"></div></div>
+      </div>
+      <button class="surrender">☁ Reddition</button>
+      <div class="moral-side" style="text-align:right">
+        <div class="moral-name" style="color:#f5a020;text-align:right">ADVERSE</div>
+        <div class="bar-bg"><div class="bar-fill" style="background:#f5a020;width:52%;margin-left:auto"></div></div>
+      </div>
+    </div>
+    <div class="sep"></div>
+    <div class="choices">
+      <button class="btn btn-a">
+        <span class="dot" style="background:#cc3030"></span>
+        Ils contournent toujours par la droite — débordement gauche. Fantassins ouvrent, chars consolident.
+      </button>
+      <button class="btn btn-b">
+        <span class="dot" style="background:#c8a010"></span>
+        Le momentum est nôtre — tenons la ligne et usons leur offensive. Archers en pression.
+      </button>
+      <button class="btn btn-c">
+        <span class="dot" style="background:#2848cc"></span>
+        Nous venons de perdre des hommes — repli des fantassins. Guérisseurs en action.
+      </button>
+    </div>
+  </div>
+
+<script src="https://unpkg.com/three@0.160.0/build/three.min.js"></script>
+<script>
+(function () {
+
+const wrap     = document.getElementById('wrap')
+const canvas   = document.getElementById('c')
+const renderer = new THREE.WebGLRenderer({ canvas, antialias: true })
+renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2))
+
+const scene = new THREE.Scene()
+scene.background = new THREE.Color(0x06060e)
+scene.fog = new THREE.FogExp2(0x06060e, 0.022)
+
+// ── Constantes grille ──────────────────────────────────────────────
+const CS = 0.75, COLS = 18, ROWS = 36
+const cx = (COLS - 1) * CS / 2   // 6.375
+const cz = (ROWS - 1) * CS / 2   // 13.125
+
+// ── Caméra portrait quasi top-down -68° ───────────────────────────
+const camera = new THREE.PerspectiveCamera(65, 1, 0.1, 80)
+const RAD = Math.PI / 180
+const H = 20, sinA = Math.sin(68 * RAD), cosA = Math.cos(68 * RAD)
+camera.rotation.x = -68 * RAD
+// Décalé légèrement vers le joueur (rows 31-35 = Z élevé)
+camera.position.set(cx, H, cx + (cosA / sinA) * H + cz - cx + 3)
+
+// ── Éclairage ──────────────────────────────────────────────────────
+const sun = new THREE.DirectionalLight(0xfff5dd, 1.0)
+sun.position.set(-5, 10, 3)
+scene.add(sun)
+scene.add(new THREE.AmbientLight(0x303050, 1.3))
+const fill = new THREE.DirectionalLight(0x4040aa, 0.25)
+fill.position.set(5, 4, -3)
+scene.add(fill)
+
+// ── Terrain (carte "plaine") ───────────────────────────────────────
+const forests  = [[0,2],[1,2],[16,2],[17,2],[0,3],[3,11],[4,11],[3,12],[13,14],[14,14],[14,15],[8,17],[9,17],[8,18]]
+const rivers   = [[0,17],[1,17],[2,17],[3,17],[4,17],[5,17],[6,17],[11,18],[12,18],[13,18],[14,18],[15,18],[16,18],[17,18]]
+const mounts   = [[0,18],[17,17]]
+
+const tmap = {}
+for (const [c,r] of forests) tmap[c+','+r] = 'f'
+for (const [c,r] of rivers)  tmap[c+','+r] = 'r'
+for (const [c,r] of mounts)  tmap[c+','+r] = 'm'
+
+const M = {
+  p0: new THREE.MeshLambertMaterial({ color: 0x111120 }),
+  p1: new THREE.MeshLambertMaterial({ color: 0x181828 }),
+  f:  new THREE.MeshLambertMaterial({ color: 0x0d3516 }),
+  r:  new THREE.MeshLambertMaterial({ color: 0x0f2880, emissive: 0x071540, emissiveIntensity: 0.5 }),
+  m:  new THREE.MeshLambertMaterial({ color: 0x463c2c }),
+}
+
+const tileGeo = new THREE.BoxGeometry(CS-.04, .10, CS-.04)
+const mtnGeo  = new THREE.BoxGeometry(CS-.04, .34, CS-.04)
+
+for (let r = 0; r < ROWS; r++) {
+  for (let c = 0; c < COLS; c++) {
+    const t = tmap[c+','+r]
+    const geo = t === 'm' ? mtnGeo : tileGeo
+    const mat = t ? M[t] : ((c+r)%2===0 ? M.p0 : M.p1)
+    const mesh = new THREE.Mesh(geo, mat)
+    mesh.position.set(c*CS, t==='m' ? .12 : 0, r*CS)
+    scene.add(mesh)
+  }
+}
+
+// ── Unités ─────────────────────────────────────────────────────────
+function unit(col, row, color, s) {
+  s = s || 1
+  const g = new THREE.CylinderGeometry(.19*s, .14*s, .44*s, 8)
+  const m = new THREE.MeshLambertMaterial({ color })
+  const mesh = new THREE.Mesh(g, m)
+  mesh.position.set(col*CS, .24*s, row*CS)
+  scene.add(mesh)
+}
+
+// Joueur (vert) — rows 31-35
+const layout = [
+  [8,35, 0x40ee88, 1.3],   // leader
+  [3,34, 0x28a050, 1.2],[8,34, 0x28a050, 1.2],[13,34, 0x28a050, 1.2], // tanks
+  [6,34, 0x70ddaa, .90],[11,34, 0x70ddaa, .90],                         // healers
+  [1,33, 0x88e8b8,.95],[6,33, 0x88e8b8,.95],[11,33, 0x88e8b8,.95],[16,33, 0x88e8b8,.95], // archers
+  [2,32, 0x206040],[5,32, 0x206040],[8,32, 0x206040],[11,32, 0x206040],[14,32, 0x206040],
+  [1,31, 0x206040],[4,31, 0x206040],[7,31, 0x206040],[11,31, 0x206040],[15,31, 0x206040],
+]
+for (const u of layout) unit(u[0], u[1], u[2], u[3])
+
+// Adversaire (rouge) — rows 0-4 (miroir)
+const cmap = { 0x40ee88:0xee3030, 0x28a050:0xa01818, 0x70ddaa:0xe07070, 0x88e8b8:0xcc5555, 0x206040:0x802020 }
+for (const u of layout) unit(u[0], 35-u[1], cmap[u[2]] || 0x802020, u[3])
+
+
+// ── Resize & render loop ───────────────────────────────────────────
+function resize() {
+  var w = wrap.clientWidth, h = wrap.clientHeight
+  if (renderer.domElement.width === w && renderer.domElement.height === h) return
+  renderer.setSize(w, h, false)
+  camera.aspect = w / h
+  camera.updateProjectionMatrix()
+}
+
+;(function loop() {
+  requestAnimationFrame(loop)
+  resize()
+  renderer.render(scene, camera)
+})()
+
+})()
+</script>
+</body>
+</html>
