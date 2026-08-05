@@ -38,6 +38,7 @@ PersonalitySystem="*res://autoloads/PersonalitySystem.gd"
 ReputationSystem="*res://autoloads/ReputationSystem.gd"
 GameData="*res://autoloads/GameData.gd"
 SceneManager="*res://autoloads/SceneManager.gd"
+UI="*res://autoloads/UI.gd"
 
 [gdscript]
 

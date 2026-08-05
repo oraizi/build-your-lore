@@ -26,10 +26,10 @@ func _refresh() -> void:
 	_faction_lbl.text = GameConstants.FACTION_LABELS.get(faction, faction.to_upper())
 	_elo_lbl.text     = "ELO : %.0f" % elo
 	_rank_lbl.text    = rank
-	_trait_lbl.text   = "Personnalité dominante : %s" % dom.to_upper()
+	_trait_lbl.text   = "Trait dominant : %s" % dom.to_upper()
 	_profile_lbl.text = PersonalitySystem.get_profile_description()
 
-	var col: Color = GameConstants.FACTION_COLORS.get(faction, Color.WHITE)
+	var col: Color = GameConstants.FACTION_COLORS.get(faction, UI.TEXT)
 	_faction_lbl.add_theme_color_override("font_color", col)
 	_elo_lbl.add_theme_color_override("font_color", col)
 
@@ -37,87 +37,81 @@ func _on_play_pressed() -> void:
 	EventBus.scene_requested.emit("battle")
 
 func _build_ui() -> void:
-	var bg := ColorRect.new()
-	bg.set_anchors_preset(Control.PRESET_FULL_RECT)
-	bg.color = Color(0.05, 0.05, 0.08)
-	add_child(bg)
+	UI.bg(self)
 
-	# Bouton reset coin haut droit
-	var reset_btn := Button.new()
+	# Bouton reset — coin haut droit en overlay
+	var reset_btn := UI.make_btn(40)
 	reset_btn.text = "↺"
-	reset_btn.tooltip_text = "Réinitialiser la partie"
+	reset_btn.tooltip_text  = "Réinitialiser"
 	reset_btn.anchor_left   = 1.0
 	reset_btn.anchor_right  = 1.0
 	reset_btn.anchor_top    = 0.0
 	reset_btn.anchor_bottom = 0.0
-	reset_btn.offset_left   = -56.0
-	reset_btn.offset_right  = -8.0
-	reset_btn.offset_top    = 6.0
+	reset_btn.offset_left   = -54.0
+	reset_btn.offset_right  = -10.0
+	reset_btn.offset_top    = 10.0
 	reset_btn.offset_bottom = 50.0
 	reset_btn.pressed.connect(func():
 		GameData.reset()
 		EventBus.scene_requested.emit("main_menu"))
 	add_child(reset_btn)
 
-	# Tout le contenu dans un ScrollContainer pour gérer les petits écrans
+	# ScrollContainer
 	var scroll := ScrollContainer.new()
 	scroll.set_anchors_preset(Control.PRESET_FULL_RECT)
 	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	add_child(scroll)
 
 	var margin := MarginContainer.new()
-	margin.add_theme_constant_override("margin_left",  24)
-	margin.add_theme_constant_override("margin_right", 24)
+	margin.add_theme_constant_override("margin_left",  28)
+	margin.add_theme_constant_override("margin_right", 28)
 	margin.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	margin.size_flags_vertical   = Control.SIZE_EXPAND_FILL
 	scroll.add_child(margin)
+
 	var vb := VBoxContainer.new()
-	vb.add_theme_constant_override("separation", 18)
+	vb.add_theme_constant_override("separation", 16)
 	margin.add_child(vb)
 
-	# Marge haute
-	var top_spacer := Control.new()
-	top_spacer.custom_minimum_size = Vector2(0.0, 50.0)
-	vb.add_child(top_spacer)
+	vb.add_child(UI.sp(64))
 
-	_leader_lbl = _lbl("", 22, Color(1.0, 0.95, 0.8))
+	# Nom du commandant
+	_leader_lbl = UI.lbl("", 26, UI.TEXT)
 	vb.add_child(_leader_lbl)
 
-	_faction_lbl = _lbl("", 14, Color.WHITE)
+	# Faction
+	_faction_lbl = UI.lbl("", 14, UI.TEXT)
 	vb.add_child(_faction_lbl)
 
-	_elo_lbl = _lbl("", 18, Color.WHITE)
-	vb.add_child(_elo_lbl)
+	vb.add_child(UI.sep())
 
-	_rank_lbl = _lbl("", 14, Color(0.7, 0.7, 0.8))
-	vb.add_child(_rank_lbl)
+	# ELO + rang dans une carte
+	var elo_card := UI.card(14)
+	var elo_vb   := VBoxContainer.new()
+	elo_vb.add_theme_constant_override("separation", 4)
+	elo_card.add_child(elo_vb)
+	_elo_lbl  = UI.lbl("", 22, UI.GOLD)
+	_rank_lbl = UI.lbl("", 13, UI.TEXT_DIM)
+	elo_vb.add_child(_elo_lbl)
+	elo_vb.add_child(_rank_lbl)
+	vb.add_child(elo_card)
 
-	vb.add_child(HSeparator.new())
+	vb.add_child(UI.sep())
 
-	_trait_lbl = _lbl("", 14, Color(0.7, 0.8, 0.7))
+	# Trait dominant
+	_trait_lbl = UI.lbl("", 13, Color(0.72, 0.78, 0.65))
 	vb.add_child(_trait_lbl)
 
-	_profile_lbl = Label.new()
-	_profile_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	_profile_lbl.add_theme_font_size_override("font_size", 14)
-	_profile_lbl.add_theme_color_override("font_color", Color(0.7, 0.7, 0.75))
+	# Description personnalité
+	_profile_lbl = UI.lbl_wrap("", 14, UI.TEXT_DIM)
 	vb.add_child(_profile_lbl)
 
-	# Séparateur visuel
-	var sep2 := HSeparator.new()
-	sep2.custom_minimum_size = Vector2(0.0, 24.0)
-	vb.add_child(sep2)
+	vb.add_child(UI.sp(24))
 
-	# Bouton play — dans le VBox, toujours visible
-	_play_btn = Button.new()
+	# CTA — Lancer une bataille
+	_play_btn = UI.make_cta(64)
 	_play_btn.text = "⚔  Lancer une bataille"
-	_play_btn.custom_minimum_size = Vector2(0.0, 58.0)
 	_play_btn.pressed.connect(_on_play_pressed)
 	vb.add_child(_play_btn)
 
-func _lbl(text: String, sz: int, color: Color) -> Label:
-	var l := Label.new()
-	l.text = text
-	l.add_theme_font_size_override("font_size", sz)
-	l.add_theme_color_override("font_color", color)
-	return l
+	vb.add_child(UI.sp(32))

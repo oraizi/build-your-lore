@@ -1,11 +1,11 @@
 extends Control
 
-var _current_step:  int  = 0   # 0-4 = dilemmes, 5 = résumé+faction
-var _total_steps:   int  = Dilemmas.ALL.size()   # 5
+var _current_step:  int  = 0
+var _total_steps:   int  = Dilemmas.ALL.size()
 
-var _situation_lbl: RichTextLabel
-var _choice_btns:   Array[Button] = []
 var _step_lbl:      Label
+var _card_lbl:      Label
+var _choice_btns:   Array[Button] = []
 var _summary_lbl:   Label
 var _faction_panel: Control
 
@@ -22,10 +22,11 @@ func _show_step() -> void:
 func _show_dilemma(idx: int) -> void:
 	_faction_panel.visible = false
 	_summary_lbl.visible   = false
+	_card_lbl.visible      = true
 
 	var d: Dictionary = Dilemmas.ALL[idx]
-	_situation_lbl.text = str(d.get("situation", ""))
-	_step_lbl.text      = "Question %d / %d" % [idx + 1, _total_steps]
+	_card_lbl.text = str(d.get("situation", ""))
+	_step_lbl.text = "Question %d / %d" % [idx + 1, _total_steps]
 
 	var choices: Array = d.get("choices", [])
 	for i: int in range(_choice_btns.size()):
@@ -36,25 +37,23 @@ func _show_dilemma(idx: int) -> void:
 			_choice_btns[i].visible = false
 
 func _on_choice(idx: int) -> void:
-	var d: Dictionary      = Dilemmas.ALL[_current_step]
-	var choices: Array     = d.get("choices", [])
+	var d: Dictionary  = Dilemmas.ALL[_current_step]
+	var choices: Array = d.get("choices", [])
 	if idx >= choices.size():
 		return
-	var delta: Dictionary  = choices[idx].get("delta", {})
-	PersonalitySystem.apply_delta(delta)
+	PersonalitySystem.apply_delta(choices[idx].get("delta", {}))
 	_current_step += 1
 	_show_step()
 
 func _show_summary() -> void:
 	for btn: Button in _choice_btns:
 		btn.visible = false
-	_situation_lbl.visible = false
-	_step_lbl.text         = ""
-	_summary_lbl.visible   = true
+	_card_lbl.visible  = false
+	_step_lbl.text     = "Votre profil"
 
 	var dom: String = PersonalitySystem.get_dominant()
-	var summary: String = Dilemmas.SUMMARY_PHRASES.get(dom, "")
-	_summary_lbl.text = summary + "\n\n" + Dilemmas.FACTION_PROMPT
+	_summary_lbl.text = Dilemmas.SUMMARY_PHRASES.get(dom, "") + "\n\n" + Dilemmas.FACTION_PROMPT
+	_summary_lbl.visible = true
 	_faction_panel.visible = true
 
 func _on_faction_selected(faction_id: String) -> void:
@@ -67,66 +66,84 @@ func _on_faction_selected(faction_id: String) -> void:
 
 # ── Construction UI ───────────────────────────────────────────────
 func _build_ui() -> void:
-	var bg := ColorRect.new()
-	bg.set_anchors_preset(Control.PRESET_FULL_RECT)
-	bg.color = Color(0.05, 0.05, 0.08)
-	add_child(bg)
+	UI.bg(self)
+
+	var scroll := ScrollContainer.new()
+	scroll.set_anchors_preset(Control.PRESET_FULL_RECT)
+	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	add_child(scroll)
+
+	var margin := MarginContainer.new()
+	margin.add_theme_constant_override("margin_left",  28)
+	margin.add_theme_constant_override("margin_right", 28)
+	margin.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	margin.size_flags_vertical   = Control.SIZE_EXPAND_FILL
+	scroll.add_child(margin)
 
 	var vb := VBoxContainer.new()
-	vb.set_anchors_preset(Control.PRESET_FULL_RECT)
-	vb.add_theme_constant_override("separation", 18)
-	vb.offset_left   = 30.0
-	vb.offset_right  = -30.0
-	vb.offset_top    = 40.0
-	vb.offset_bottom = -30.0
-	add_child(vb)
+	vb.add_theme_constant_override("separation", 14)
+	margin.add_child(vb)
 
-	_step_lbl = Label.new()
-	_step_lbl.add_theme_font_size_override("font_size", 14)
-	_step_lbl.add_theme_color_override("font_color", Color(0.5, 0.5, 0.6))
+	vb.add_child(UI.sp(44))
+
+	# Compteur d'étape
+	_step_lbl = UI.lbl("", 13, UI.TEXT_DIM)
 	vb.add_child(_step_lbl)
 
-	_situation_lbl = RichTextLabel.new()
-	_situation_lbl.bbcode_enabled = false
-	_situation_lbl.custom_minimum_size = Vector2(0.0, 140.0)
-	_situation_lbl.add_theme_font_size_override("normal_font_size", 15)
-	_situation_lbl.add_theme_color_override("default_color", Color(0.92, 0.92, 0.95))
-	vb.add_child(_situation_lbl)
+	vb.add_child(UI.sep())
 
+	# Carte situation
+	var c := UI.card(16)
+	c.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	vb.add_child(c)
+
+	_card_lbl = Label.new()
+	_card_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_card_lbl.add_theme_font_size_override("font_size", 15)
+	_card_lbl.add_theme_color_override("font_color", UI.TEXT)
+	c.add_child(_card_lbl)
+
+	# Résumé final (caché au départ)
+	_summary_lbl = UI.lbl_wrap("", 14, UI.TEXT)
+	_summary_lbl.visible = false
+	vb.add_child(_summary_lbl)
+
+	vb.add_child(UI.sp(4))
+
+	# Boutons de choix
 	for i: int in range(3):
-		var btn := Button.new()
-		btn.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-		btn.custom_minimum_size = Vector2(0.0, 54.0)
+		var btn := UI.make_btn(56)
 		btn.pressed.connect(func(): _on_choice(i))
 		vb.add_child(btn)
 		_choice_btns.append(btn)
 
-	_summary_lbl = Label.new()
-	_summary_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	_summary_lbl.visible = false
-	_summary_lbl.add_theme_font_size_override("font_size", 14)
-	_summary_lbl.add_theme_color_override("font_color", Color(0.9, 0.85, 0.7))
-	vb.add_child(_summary_lbl)
-
+	# Panel de sélection de faction (caché au départ)
 	_faction_panel = _build_faction_panel()
 	_faction_panel.visible = false
 	vb.add_child(_faction_panel)
+
+	vb.add_child(UI.sp(24))
 
 func _build_faction_panel() -> Control:
 	var panel := VBoxContainer.new()
 	panel.add_theme_constant_override("separation", 10)
 
-	var factions := [
-		{"id": "lizards", "label": "🦎 Armée des Lézards",             "color": Color(0.13, 0.77, 0.37)},
-		{"id": "egypt",   "label": "🌙 Armée d'Égypte",               "color": Color(0.96, 0.62, 0.04)},
-		{"id": "angels",  "label": "✦ Armée des Anges",               "color": Color(0.85, 0.85, 1.0)},
-		{"id": "robots",  "label": "⚙ Armée des Samouraïs Mécaniques", "color": Color(0.6, 0.6, 0.85)},
+	var title := UI.lbl("Choisissez votre armée", 15, UI.GOLD)
+	panel.add_child(title)
+	panel.add_child(UI.sep())
+	panel.add_child(UI.sp(4))
+
+	var factions: Array[Dictionary] = [
+		{"id": "lizards", "label": "🦎  Armée des Lézards",              "color": Color(0.13, 0.77, 0.37)},
+		{"id": "egypt",   "label": "🌙  Armée d'Égypte",                "color": Color(0.96, 0.62, 0.04)},
+		{"id": "angels",  "label": "✦  Armée des Anges",                "color": Color(0.85, 0.85, 1.0)},
+		{"id": "robots",  "label": "⚙  Armée des Samouraïs Mécaniques", "color": Color(0.6,  0.6,  0.85)},
 	]
 
 	for f: Dictionary in factions:
-		var btn := Button.new()
+		var col: Color = f.get("color", UI.TEXT)
+		var btn := UI.make_btn_tinted(col, 52)
 		btn.text = str(f.get("label", ""))
-		btn.custom_minimum_size = Vector2(0.0, 52.0)
 		var fid := str(f.get("id", ""))
 		btn.pressed.connect(func(): _on_faction_selected(fid))
 		panel.add_child(btn)
