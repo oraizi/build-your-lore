@@ -19,8 +19,7 @@ func _build_ui() -> void:
 
 	vb.add_child(UI.sp_flex())
 
-	var title := UI.lbl("BUILD YOUR LORE", 30, UI.GOLD)
-	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	var title := UI.lbl_title("BUILD YOUR LORE", 30)
 	vb.add_child(title)
 
 	vb.add_child(UI.sp(10))

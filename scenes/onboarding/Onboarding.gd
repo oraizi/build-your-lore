@@ -128,7 +128,7 @@ func _build_faction_panel() -> Control:
 	var panel := VBoxContainer.new()
 	panel.add_theme_constant_override("separation", 10)
 
-	var title := UI.lbl("Choisissez votre armée", 15, UI.GOLD)
+	var title := UI.lbl_title("Choisissez votre armée", 15)
 	panel.add_child(title)
 	panel.add_child(UI.sep())
 	panel.add_child(UI.sp(4))

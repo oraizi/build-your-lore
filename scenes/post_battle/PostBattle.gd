@@ -140,9 +140,8 @@ func _build_ui() -> void:
 
 	vb.add_child(UI.sp(52))
 
-	# Titre (victoire / défaite)
-	_title_lbl = UI.lbl("", 20, UI.GOLD)
-	_title_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	# Titre (victoire / défaite) — Cinzel
+	_title_lbl = UI.lbl_title("", 20)
 	vb.add_child(_title_lbl)
 
 	vb.add_child(UI.sep())

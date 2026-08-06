@@ -1,5 +1,16 @@
 extends Node
 
+# ── Polices ────────────────────────────────────────────────────────
+const FONT_CINZEL    := "res://assets/fonts/Cinzel-Regular.ttf"
+const FONT_GERMANIA  := "res://assets/fonts/GermaniaOne-Regular.ttf"
+
+var _cinzel:   FontFile
+var _germania: FontFile
+
+func _ready() -> void:
+	_cinzel   = load(FONT_CINZEL)
+	_germania = load(FONT_GERMANIA)
+
 # ── Palette "Parchemin & encre" ────────────────────────────────────
 const BG       := Color(0.054, 0.043, 0.031)
 const CARD     := Color(0.108, 0.086, 0.062)
@@ -23,7 +34,23 @@ func lbl_wrap(text: String, sz: int, col: Color = TEXT) -> Label:
 	l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	return l
 
+# Titre en Cinzel (noms de scène, "La bataille est perdue", etc.)
+func lbl_title(text: String, sz: int, col: Color = GOLD) -> Label:
+	var l := Label.new()
+	l.text = text
+	l.add_theme_font_override("font", _cinzel)
+	l.add_theme_font_size_override("font_size", sz)
+	l.add_theme_color_override("font_color", col)
+	l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	return l
+
+func lbl_title_wrap(text: String, sz: int, col: Color = GOLD) -> Label:
+	var l := lbl_title(text, sz, col)
+	l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	return l
+
 # ── Factory — boutons ──────────────────────────────────────────────
+# Bouton de choix narratif — police Germania One
 func make_btn(height: float = 52.0) -> Button:
 	var b := Button.new()
 	b.custom_minimum_size = Vector2(0.0, height)
@@ -35,10 +62,11 @@ func make_btn(height: float = 52.0) -> Button:
 	b.add_theme_color_override("font_color",         TEXT)
 	b.add_theme_color_override("font_hover_color",   TEXT)
 	b.add_theme_color_override("font_pressed_color", GOLD)
+	b.add_theme_font_override("font", _germania)
 	b.add_theme_font_size_override("font_size", 14)
 	return b
 
-# Bouton appel-à-l'action (doré, proéminent)
+# Bouton appel-à-l'action — police Cinzel, doré proéminent
 func make_cta(height: float = 62.0) -> Button:
 	var b := Button.new()
 	b.custom_minimum_size = Vector2(0.0, height)
@@ -52,10 +80,11 @@ func make_cta(height: float = 62.0) -> Button:
 	b.add_theme_color_override("font_color",         GOLD)
 	b.add_theme_color_override("font_hover_color",   Color(0.92, 0.75, 0.30))
 	b.add_theme_color_override("font_pressed_color", GOLD.darkened(0.15))
+	b.add_theme_font_override("font", _cinzel)
 	b.add_theme_font_size_override("font_size", 17)
 	return b
 
-# Bouton teinté (pour les factions)
+# Bouton teinté (pour les factions) — police Germania One
 func make_btn_tinted(tint: Color, height: float = 52.0) -> Button:
 	var b := Button.new()
 	b.custom_minimum_size = Vector2(0.0, height)
@@ -68,6 +97,7 @@ func make_btn_tinted(tint: Color, height: float = 52.0) -> Button:
 	b.add_theme_color_override("font_color",         TEXT)
 	b.add_theme_color_override("font_hover_color",   tint.lightened(0.25))
 	b.add_theme_color_override("font_pressed_color", tint)
+	b.add_theme_font_override("font", _germania)
 	b.add_theme_font_size_override("font_size", 14)
 	return b
 
