@@ -109,7 +109,7 @@ func _show_result(outcome: Dictionary) -> void:
 	var elo: float = float(outcome.get("elo_delta", 0.0))
 	var sign: String = "+" if elo >= 0.0 else ""
 	_elo_lbl.text = "ELO %s %s%.0f" % [GameData.faction_id.to_upper(), sign, elo]
-	_elo_lbl.add_theme_color_override("font_color", UI.GOLD if elo >= 0.0 else UI.RED)
+	_elo_lbl.add_theme_color_override("font_color", UI.TEXT_CARD if elo >= 0.0 else UI.RED)
 
 	var co: Dictionary = outcome.get("carry_over", {})
 	if co.has("desc"):
@@ -167,13 +167,13 @@ func _build_ui() -> void:
 	res_card.add_child(res_inner)
 	_result_panel.add_child(res_card)
 
-	_result_lbl = UI.lbl_wrap("", 14, UI.TEXT)
+	_result_lbl = UI.lbl_wrap("", 14, UI.TEXT_CARD)
 	res_inner.add_child(_result_lbl)
 
-	_elo_lbl = UI.lbl("", 18, UI.GOLD)
+	_elo_lbl = UI.lbl("", 18, UI.TEXT_CARD)
 	res_inner.add_child(_elo_lbl)
 
-	_carry_lbl = UI.lbl_wrap("", 14, Color(1.0, 0.7, 0.3))
+	_carry_lbl = UI.lbl_wrap("", 14, UI.TEXT_CARD)
 	_carry_lbl.visible = false
 	res_inner.add_child(_carry_lbl)
 

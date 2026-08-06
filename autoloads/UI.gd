@@ -12,14 +12,15 @@ func _ready() -> void:
 	_germania = load(FONT_GERMANIA)
 
 # ── Palette "Parchemin & encre" ────────────────────────────────────
-const BG       := Color(0.054, 0.043, 0.031)
-const CARD     := Color(0.108, 0.086, 0.062)
-const CARD_LIT := Color(0.148, 0.118, 0.086)
-const TEXT     := Color(0.910, 0.870, 0.748)
-const TEXT_DIM := Color(0.615, 0.568, 0.440)
-const GOLD     := Color(0.784, 0.588, 0.165)
-const GOLD_DIM := Color(0.784, 0.588, 0.165, 0.30)
-const RED      := Color(0.545, 0.227, 0.122)
+const BG        := Color(0.271, 0.216, 0.216)  # #453737 — fond général
+const CARD      := Color(0.902, 0.839, 0.686)  # #e6d6af — cartes / boutons
+const CARD_LIT  := Color(0.942, 0.882, 0.745)  # hover bouton (parchemin clair)
+const TEXT      := Color(1.0,   1.0,   1.0  )  # #FFFFFF — texte sur fond
+const TEXT_DIM  := Color(1.0,   1.0,   1.0,  0.60)  # blanc atténué
+const TEXT_CARD := Color(0.271, 0.216, 0.216)  # #453737 — texte dans les cartes
+const GOLD      := Color(0.902, 0.839, 0.686)  # alias CARD (compatibilité)
+const GOLD_DIM  := Color(0.902, 0.839, 0.686, 0.25)
+const RED       := Color(0.80,  0.25,  0.20 )  # défaite / malus
 
 # ── Factory — labels ───────────────────────────────────────────────
 func lbl(text: String, sz: int, col: Color = TEXT) -> Label:
@@ -50,89 +51,73 @@ func lbl_title_wrap(text: String, sz: int, col: Color = GOLD) -> Label:
 	return l
 
 # ── Factory — boutons ──────────────────────────────────────────────
-# Bouton de choix narratif — police Germania One
+# Bouton de choix narratif — fond parchemin, texte sombre, Germania One
 func make_btn(height: float = 52.0) -> Button:
 	var b := Button.new()
 	b.custom_minimum_size = Vector2(0.0, height)
 	b.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	b.add_theme_stylebox_override("normal",  _box(CARD,     GOLD_DIM))
-	b.add_theme_stylebox_override("hover",   _box(CARD_LIT, GOLD))
-	b.add_theme_stylebox_override("pressed", _box(CARD.darkened(0.15), GOLD))
-	b.add_theme_stylebox_override("focus",   _box(CARD,     GOLD_DIM))
-	b.add_theme_color_override("font_color",         TEXT)
-	b.add_theme_color_override("font_hover_color",   TEXT)
-	b.add_theme_color_override("font_pressed_color", GOLD)
+	b.add_theme_stylebox_override("normal",  _card_box(CARD))
+	b.add_theme_stylebox_override("hover",   _card_box(CARD_LIT))
+	b.add_theme_stylebox_override("pressed", _card_box(CARD.darkened(0.08)))
+	b.add_theme_stylebox_override("focus",   _card_box(CARD))
+	b.add_theme_color_override("font_color",         TEXT_CARD)
+	b.add_theme_color_override("font_hover_color",   TEXT_CARD)
+	b.add_theme_color_override("font_pressed_color", TEXT_CARD)
 	b.add_theme_font_override("font", _germania)
 	b.add_theme_font_size_override("font_size", 14)
 	return b
 
-# Bouton appel-à-l'action — police Cinzel, doré proéminent
+# Bouton appel-à-l'action — même style parchemin, Cinzel, plus grand
 func make_cta(height: float = 62.0) -> Button:
 	var b := Button.new()
 	b.custom_minimum_size = Vector2(0.0, height)
 	b.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	var bg_n := Color(0.18, 0.13, 0.06)
-	var bg_h := Color(0.24, 0.18, 0.08)
-	b.add_theme_stylebox_override("normal",  _box(bg_n, GOLD))
-	b.add_theme_stylebox_override("hover",   _box(bg_h, GOLD))
-	b.add_theme_stylebox_override("pressed", _box(bg_n.darkened(0.2), GOLD))
-	b.add_theme_stylebox_override("focus",   _box(bg_n, GOLD))
-	b.add_theme_color_override("font_color",         GOLD)
-	b.add_theme_color_override("font_hover_color",   Color(0.92, 0.75, 0.30))
-	b.add_theme_color_override("font_pressed_color", GOLD.darkened(0.15))
+	b.add_theme_stylebox_override("normal",  _card_box(CARD))
+	b.add_theme_stylebox_override("hover",   _card_box(CARD_LIT))
+	b.add_theme_stylebox_override("pressed", _card_box(CARD.darkened(0.08)))
+	b.add_theme_stylebox_override("focus",   _card_box(CARD))
+	b.add_theme_color_override("font_color",         TEXT_CARD)
+	b.add_theme_color_override("font_hover_color",   TEXT_CARD)
+	b.add_theme_color_override("font_pressed_color", TEXT_CARD)
 	b.add_theme_font_override("font", _cinzel)
 	b.add_theme_font_size_override("font_size", 17)
 	return b
 
-# Bouton teinté (pour les factions) — police Germania One
+# Bouton teinté (pour les factions) — parchemin + léger tint coloré, Germania One
 func make_btn_tinted(tint: Color, height: float = 52.0) -> Button:
 	var b := Button.new()
 	b.custom_minimum_size = Vector2(0.0, height)
 	b.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	var dim := Color(tint.r, tint.g, tint.b, 0.30)
-	b.add_theme_stylebox_override("normal",  _box(CARD,     dim))
-	b.add_theme_stylebox_override("hover",   _box(CARD_LIT, tint))
-	b.add_theme_stylebox_override("pressed", _box(CARD.darkened(0.15), tint))
-	b.add_theme_stylebox_override("focus",   _box(CARD,     dim))
-	b.add_theme_color_override("font_color",         TEXT)
-	b.add_theme_color_override("font_hover_color",   tint.lightened(0.25))
-	b.add_theme_color_override("font_pressed_color", tint)
+	var card_tinted := CARD.lerp(tint, 0.12)
+	b.add_theme_stylebox_override("normal",  _card_box(card_tinted))
+	b.add_theme_stylebox_override("hover",   _card_box(card_tinted.lightened(0.08)))
+	b.add_theme_stylebox_override("pressed", _card_box(card_tinted.darkened(0.08)))
+	b.add_theme_stylebox_override("focus",   _card_box(card_tinted))
+	b.add_theme_color_override("font_color",         TEXT_CARD)
+	b.add_theme_color_override("font_hover_color",   TEXT_CARD)
+	b.add_theme_color_override("font_pressed_color", TEXT_CARD)
 	b.add_theme_font_override("font", _germania)
 	b.add_theme_font_size_override("font_size", 14)
 	return b
 
-# ── Factory — séparateur doré ──────────────────────────────────────
+# ── Factory — séparateur ──────────────────────────────────────────
 func sep() -> HSeparator:
 	var s := HSeparator.new()
 	var style := StyleBoxFlat.new()
-	style.bg_color = GOLD_DIM
+	style.bg_color = Color(1.0, 1.0, 1.0, 0.18)
 	style.content_margin_top    = 0.5
 	style.content_margin_bottom = 0.5
 	s.add_theme_stylebox_override("separator", style)
 	return s
 
-# ── Factory — carte encadrée ───────────────────────────────────────
+# ── Factory — carte encadrée (parchemin) ──────────────────────────
 func card(padding: float = 14.0) -> PanelContainer:
 	var pc := PanelContainer.new()
-	var style := StyleBoxFlat.new()
-	style.bg_color = CARD
-	style.border_width_top    = 1
-	style.border_width_bottom = 1
-	style.border_width_left   = 1
-	style.border_width_right  = 1
-	style.border_color = GOLD_DIM
-	style.corner_radius_top_left     = 6
-	style.corner_radius_top_right    = 6
-	style.corner_radius_bottom_left  = 6
-	style.corner_radius_bottom_right = 6
-	style.content_margin_left   = padding
-	style.content_margin_right  = padding
-	style.content_margin_top    = padding
-	style.content_margin_bottom = padding
+	var style := _card_box_padded(CARD, padding)
 	pc.add_theme_stylebox_override("panel", style)
 	return pc
 
-# ── Background plein écran ─────────────────────────────────────────
+# ── Background plein écran ────────────────────────────────────────
 func bg(node: Control) -> void:
 	var r := ColorRect.new()
 	r.set_anchors_preset(Control.PRESET_FULL_RECT)
@@ -150,21 +135,19 @@ func sp_flex() -> Control:
 	s.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	return s
 
-# ── Privé ──────────────────────────────────────────────────────────
-func _box(bg_color: Color, border: Color) -> StyleBoxFlat:
+# ── Privé ─────────────────────────────────────────────────────────
+func _card_box(bg_color: Color) -> StyleBoxFlat:
+	return _card_box_padded(bg_color, 12.0)
+
+func _card_box_padded(bg_color: Color, padding: float) -> StyleBoxFlat:
 	var s := StyleBoxFlat.new()
 	s.bg_color = bg_color
-	s.border_width_top    = 1
-	s.border_width_bottom = 1
-	s.border_width_left   = 1
-	s.border_width_right  = 1
-	s.border_color = border
 	s.corner_radius_top_left     = 5
 	s.corner_radius_top_right    = 5
 	s.corner_radius_bottom_left  = 5
 	s.corner_radius_bottom_right = 5
-	s.content_margin_left   = 16
-	s.content_margin_right  = 16
-	s.content_margin_top    = 10
-	s.content_margin_bottom = 10
+	s.content_margin_left   = padding
+	s.content_margin_right  = padding
+	s.content_margin_top    = padding
+	s.content_margin_bottom = padding
 	return s

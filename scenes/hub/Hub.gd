@@ -31,7 +31,8 @@ func _refresh() -> void:
 
 	var col: Color = GameConstants.FACTION_COLORS.get(faction, UI.TEXT)
 	_faction_lbl.add_theme_color_override("font_color", col)
-	_elo_lbl.add_theme_color_override("font_color", col)
+	# ELO reste sombre dans sa carte parchemin
+	_elo_lbl.add_theme_color_override("font_color", UI.TEXT_CARD)
 
 func _on_play_pressed() -> void:
 	EventBus.scene_requested.emit("battle")
@@ -90,8 +91,8 @@ func _build_ui() -> void:
 	var elo_vb   := VBoxContainer.new()
 	elo_vb.add_theme_constant_override("separation", 4)
 	elo_card.add_child(elo_vb)
-	_elo_lbl  = UI.lbl("", 22, UI.GOLD)
-	_rank_lbl = UI.lbl("", 13, UI.TEXT_DIM)
+	_elo_lbl  = UI.lbl("", 22, UI.TEXT_CARD)
+	_rank_lbl = UI.lbl("", 13, UI.TEXT_CARD)
 	elo_vb.add_child(_elo_lbl)
 	elo_vb.add_child(_rank_lbl)
 	vb.add_child(elo_card)
@@ -99,7 +100,7 @@ func _build_ui() -> void:
 	vb.add_child(UI.sep())
 
 	# Trait dominant
-	_trait_lbl = UI.lbl("", 13, Color(0.72, 0.78, 0.65))
+	_trait_lbl = UI.lbl("", 13, UI.TEXT_DIM)
 	vb.add_child(_trait_lbl)
 
 	# Description personnalité
