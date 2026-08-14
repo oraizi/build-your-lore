@@ -29,8 +29,11 @@ var _next_btn:     Button
 
 var _back_btn: Button
 
-# 400px : place confortable pour barres moral + 3 boutons avec texte long
-const PANEL_H := 400.0
+# Hauteur du panel bas en pixels de design (viewport logique 720×1280)
+const PANEL_H := 320.0
+
+# Suivi de la taille du viewport pour repositionner les panels en cas de changement
+var _cached_vp := Vector2.ZERO
 
 func _ready() -> void:
 	_build_ui()
@@ -40,9 +43,6 @@ func _ready() -> void:
 	game_manager.choices_ready.connect(_on_choices_ready)
 	game_manager.forfeit_warning.connect(_on_forfeit_warning)
 	EventBus.moral_changed.connect(_on_moral_changed)
-	# Après que Godot a finalisé le layout, on positionne les panels avec la
-	# vraie taille du viewport (les anchors BOTTOM ne sont fiables qu'à ce moment).
-	call_deferred("_reposition_panels")
 
 func _process(_delta: float) -> void:
 	_turn_lbl.text = "TOUR %d" % game_manager.turn
@@ -50,6 +50,12 @@ func _process(_delta: float) -> void:
 		_timer_lbl.text = "%d" % ceili(game_manager.timer)
 	_p_bar.value = game_manager.player_moral
 	_o_bar.value = game_manager.opponent_moral
+
+	# Repositionnement réactif : dès que le viewport est connu ou change
+	var vp := get_viewport().get_visible_rect().size
+	if vp != _cached_vp and vp.y > 10.0:
+		_cached_vp = vp
+		_place_panels(vp)
 
 # ── Phases ────────────────────────────────────────────────────────
 func _on_phase(phase: String) -> void:
@@ -106,9 +112,21 @@ func _on_moral_changed(is_player: bool, new_val: float, _delta: float) -> void:
 		_o_moral_lbl.text = "%.0f" % new_val
 		_o_bar.value      = new_val
 
+# ── Positionnement des panels (appelé dès que le viewport est stable) ──
+func _place_panels(vp: Vector2) -> void:
+	var r := Rect2(0.0, vp.y - PANEL_H, vp.x, PANEL_H)
+	for panel: Control in [_choice_panel, _reveal_panel, _combat_panel]:
+		panel.anchor_left   = 0.0
+		panel.anchor_top    = 0.0
+		panel.anchor_right  = 0.0
+		panel.anchor_bottom = 0.0
+		panel.offset_left   = r.position.x
+		panel.offset_top    = r.position.y
+		panel.offset_right  = r.position.x + r.size.x
+		panel.offset_bottom = r.position.y + r.size.y
+
 # ── Construction UI ───────────────────────────────────────────────
 func _build_ui() -> void:
-	# Racine Control plein écran : les enfants peuvent ancrer à bottom/right correctement
 	_ui_root = Control.new()
 	_ui_root.set_anchors_preset(Control.PRESET_FULL_RECT)
 	_ui_root.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -164,11 +182,11 @@ func _build_forfeit_label() -> void:
 # ── Panneau de choix ──────────────────────────────────────────────
 func _build_choice_panel() -> void:
 	_choice_panel = PanelContainer.new()
-	_choice_panel.set_anchors_preset(Control.PRESET_BOTTOM_WIDE)
-	_choice_panel.offset_top    = -PANEL_H
-	_choice_panel.offset_bottom = 0.0
-	_choice_panel.offset_left   = 0.0
-	_choice_panel.offset_right  = 0.0
+	# Anchors à zéro : _place_panels() via _process() gère la position absolue
+	_choice_panel.anchor_left   = 0.0
+	_choice_panel.anchor_top    = 0.0
+	_choice_panel.anchor_right  = 0.0
+	_choice_panel.anchor_bottom = 0.0
 	_choice_panel.add_theme_stylebox_override("panel", _panel_style(UI.BG, 1.0, true))
 	_ui_root.add_child(_choice_panel)
 
@@ -178,7 +196,7 @@ func _build_choice_panel() -> void:
 	_choice_panel.add_child(margin)
 
 	var vb := VBoxContainer.new()
-	vb.add_theme_constant_override("separation", 8)
+	vb.add_theme_constant_override("separation", 7)
 	margin.add_child(vb)
 
 	# Barres de moral
@@ -214,15 +232,12 @@ func _build_choice_panel() -> void:
 
 	vb.add_child(UI.sep())
 
-	# Texte contextuel (1 ligne)
-	_flavor_lbl = UI.lbl("", 12, UI.TEXT_DIM)
+	_flavor_lbl = UI.lbl("", 11, UI.TEXT_DIM)
 	_flavor_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	vb.add_child(_flavor_lbl)
 
-	# 3 boutons de choix — bind() capture la valeur de i à chaque itération
 	for i: int in range(3):
-		var btn := UI.make_btn(56.0)
-		btn.size_flags_vertical = Control.SIZE_EXPAND_FILL
+		var btn := UI.make_btn(52.0)
 		btn.pressed.connect(_on_choice_pressed.bind(i))
 		vb.add_child(btn)
 		_choice_btns.append(btn)
@@ -230,11 +245,10 @@ func _build_choice_panel() -> void:
 # ── Panneau révélation ────────────────────────────────────────────
 func _build_reveal_panel() -> void:
 	_reveal_panel = PanelContainer.new()
-	_reveal_panel.set_anchors_preset(Control.PRESET_BOTTOM_WIDE)
-	_reveal_panel.offset_top    = -PANEL_H
-	_reveal_panel.offset_bottom = 0.0
-	_reveal_panel.offset_left   = 0.0
-	_reveal_panel.offset_right  = 0.0
+	_reveal_panel.anchor_left   = 0.0
+	_reveal_panel.anchor_top    = 0.0
+	_reveal_panel.anchor_right  = 0.0
+	_reveal_panel.anchor_bottom = 0.0
 	_reveal_panel.visible    = false
 	_reveal_panel.add_theme_stylebox_override("panel", _panel_style(UI.BG, 1.0, true))
 	_ui_root.add_child(_reveal_panel)
@@ -251,11 +265,10 @@ func _build_reveal_panel() -> void:
 # ── Panneau résultat de combat ────────────────────────────────────
 func _build_combat_panel() -> void:
 	_combat_panel = PanelContainer.new()
-	_combat_panel.set_anchors_preset(Control.PRESET_BOTTOM_WIDE)
-	_combat_panel.offset_top    = -PANEL_H
-	_combat_panel.offset_bottom = 0.0
-	_combat_panel.offset_left   = 0.0
-	_combat_panel.offset_right  = 0.0
+	_combat_panel.anchor_left   = 0.0
+	_combat_panel.anchor_top    = 0.0
+	_combat_panel.anchor_right  = 0.0
+	_combat_panel.anchor_bottom = 0.0
 	_combat_panel.visible    = false
 	_combat_panel.add_theme_stylebox_override("panel", _panel_style(UI.BG, 1.0, true))
 	_ui_root.add_child(_combat_panel)
@@ -293,24 +306,6 @@ func _build_back_btn() -> void:
 
 func set_map_label(map_id: String) -> void:
 	_map_lbl.text = GameConstants.MAP_LABELS.get(map_id, "")
-
-# ── Positionnement garanti post-layout ───────────────────────────
-# Appelé en différé : viewport a sa taille définitive, on place les panels
-# en coordonnées absolues pour éviter tout problème d'anchor CanvasLayer.
-func _reposition_panels() -> void:
-	var vp := get_viewport().get_visible_rect().size
-	var y0  := vp.y - PANEL_H
-	for panel: Control in [_choice_panel, _reveal_panel, _combat_panel]:
-		panel.anchor_left   = 0.0
-		panel.anchor_top    = 0.0
-		panel.anchor_right  = 0.0
-		panel.anchor_bottom = 0.0
-		panel.offset_left   = 0.0
-		panel.offset_top    = 0.0
-		panel.offset_right  = 0.0
-		panel.offset_bottom = 0.0
-		panel.position      = Vector2(0.0, y0)
-		panel.size          = Vector2(vp.x, PANEL_H)
 
 # ── Helpers ───────────────────────────────────────────────────────
 func _make_bar(color: Color) -> ProgressBar:
