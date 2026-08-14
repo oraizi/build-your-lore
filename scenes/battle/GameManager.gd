@@ -272,7 +272,24 @@ func _execute_combat() -> void:
 		"dir":  _detect_direction(o_choice),
 	}
 
-	# Vérifier fin de partie
+	# Fin par effondrement moral
+	var p_collapsed: bool = player_moral   <= GameConstants.MORAL_MIN
+	var o_collapsed: bool = opponent_moral <= GameConstants.MORAL_MIN
+	if p_collapsed or o_collapsed:
+		is_over = true
+		winner  = "opponent" if p_collapsed else "player"
+		_set_phase(Phase.COMBAT)
+		turn_ended.emit(result)
+		await get_tree().create_timer(1.5).timeout
+		ReputationSystem.apply_battle_result(GameData.faction_id, winner == "player")
+		GameData.last_battle_winner      = winner
+		GameData.last_battle_opp_faction = _opponent_faction()
+		GameData.last_battle_opp_morale  = opponent_moral
+		game_over.emit(winner)
+		EventBus.game_over.emit(winner)
+		return
+
+	# Vérifier fin de partie par mort du leader
 	var p_dead: bool = CombatResolver.is_leader_dead(player_units)
 	var o_dead: bool = CombatResolver.is_leader_dead(opponent_units)
 	if p_dead or o_dead:

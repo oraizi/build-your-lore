@@ -123,6 +123,34 @@ const TERRAIN_MOD: Dictionary = {
 
 const CORES: Dictionary = {
 
+	# ── Achever le leader ──────────────────────────────────────────
+	"finish_leader": {
+		"confident": [
+			"leur commandant est à découvert. Concentrez tout sur lui — finissons-en.",
+			"le leader ennemi est exposé. Toutes les unités sur sa position.",
+			"c'est le moment. Visez leur commandant — la bataille s'arrête là.",
+			"leur chef est seul. L'éliminer met fin à tout résistance.",
+		],
+		"stable": [
+			"leur commandant est vulnérable. Saisissons l'occasion.",
+			"frappez leur leader maintenant qu'il est à découvert.",
+			"cette ouverture ne se représentera pas. Le commandant en cible.",
+			"le moral ennemi s'effondre. Abattre leur chef clôt la bataille.",
+		],
+		"shaken": [
+			"si on abat leur chef, la bataille est finie. On tente.",
+			"leur commandant est notre seule sortie. Toutes les forces sur lui.",
+			"couper la tête du serpent. C'est notre chance de renverser le cours.",
+			"tout sur le leader adverse. C'est l'ouverture qu'il nous fallait.",
+		],
+		"desperate": [
+			"leur leader ou nous. Plus d'autre option.",
+			"abattre leur commandant — la seule voie qui reste.",
+			"tout sur leur chef. Si on échoue, c'est fini de toute façon.",
+			"la tête ou rien. On charge tout sur leur commandant.",
+		],
+	},
+
 	# ── Assaut total ───────────────────────────────────────────────
 	"full_assault": {
 		"confident": [
@@ -617,5 +645,17 @@ const TACTICS: Dictionary = {
 		"weights": {"honorable": 3, "humble": 2, "impitoyable": 1, "arrogant": 1},
 		"blocked_if": [],
 		"is_leader_intervention": true,
+	},
+	"finish_leader": {
+		"type": "offensive", "terrain_req": -1, "morale_mod": 15.0,
+		"morale_penalty_if_wrong": -8.0,
+		"groups": [
+			{"types": [4, 1], "dx": 0, "dy": -3},
+			{"types": [2],    "dx": 0, "dy": -2},
+			{"types": [3, 0], "dx": 0, "dy":  0},
+		],
+		"weights": {"impitoyable": 4, "arrogant": 3, "honorable": 1, "humble": 0},
+		"blocked_if": [],
+		"opp_req": {"opp_few_alive": 3},
 	},
 }

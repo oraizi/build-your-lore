@@ -153,7 +153,13 @@ static func _apply_damage(units: Array, total_damage: float, is_player: bool) ->
 			candidates.append(u)
 
 	if candidates.is_empty():
-		return []
+		# Plus d'unités bouclier → le leader est exposé
+		for u: Dictionary in units:
+			if bool(u.get("alive", false)) and int(u.get("type", -1)) == GameConstants.UnitType.LEADER:
+				candidates.append(u)
+				break
+		if candidates.is_empty():
+			return []
 
 	# Pour le joueur : row le plus bas (proche de l'ennemi) = le plus avancé
 	# Pour l'adversaire : row le plus haut = le plus avancé

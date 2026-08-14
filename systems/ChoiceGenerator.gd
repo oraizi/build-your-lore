@@ -148,6 +148,16 @@ static func _check_opp_req(req: Dictionary, p_units: Array, o_units: Array, map_
 			if GameConstants.get_terrain_at(map_id, int(u.get("col", 0)), int(u.get("row", 0))) == terrain_type:
 				return false
 
+	# opp_few_alive : disponible seulement si ≤ N unités adverses vivantes (leader exposé)
+	if req.has("opp_few_alive"):
+		var max_alive: int = int(req["opp_few_alive"])
+		var alive_count: int = 0
+		for u: Dictionary in o_units:
+			if bool(u.get("alive", false)):
+				alive_count += 1
+		if alive_count > max_alive:
+			return false
+
 	return true
 
 # ── Vérification du gate positionnel joueur ───────────────────────
@@ -262,6 +272,14 @@ static func _pick_weighted(
 		return _build_entry("leader_intervention", tactic, map_id, units, morale_key, situation, faction_data)
 
 	if pool.is_empty():
+		# Quand on domine, "attendre" est tactiquement aberrant — avancer prudemment
+		if morale_key == "confident":
+			return {
+				"id": "press_advantage", "type": "tactical",
+				"narrative": "L'avantage est nôtre. Avancez prudemment, consolidez chaque pas.",
+				"groups": [{"types": [0,1,2,3,4], "dx": 0, "dy": -1}],
+				"morale_mod": 2.0, "morale_penalty_if_wrong": -2.0,
+			}
 		return {
 			"id": "hold", "type": "tactical",
 			"narrative": "Maintenez vos positions. Attendez l'opportunité.",
