@@ -3,6 +3,8 @@ extends CanvasLayer
 @onready var game_manager: GameManager = $"../GameManager"
 @onready var game_board:   GameBoard    = $"../GameBoard"
 
+var _ui_root: Control
+
 var _turn_lbl:    Label
 var _timer_lbl:   Label
 var _p_bar:       ProgressBar
@@ -27,8 +29,8 @@ var _next_btn:     Button
 
 var _back_btn: Button
 
-# Hauteur du panneau bas — assez pour top bar + 3 boutons + moral + texte
-const PANEL_H := 308.0
+# 400px : place confortable pour barres moral + 3 boutons avec texte long
+const PANEL_H := 400.0
 
 func _ready() -> void:
 	_build_ui()
@@ -103,6 +105,12 @@ func _on_moral_changed(is_player: bool, new_val: float, _delta: float) -> void:
 
 # ── Construction UI ───────────────────────────────────────────────
 func _build_ui() -> void:
+	# Racine Control plein écran : les enfants peuvent ancrer à bottom/right correctement
+	_ui_root = Control.new()
+	_ui_root.set_anchors_preset(Control.PRESET_FULL_RECT)
+	_ui_root.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(_ui_root)
+
 	_build_top_bar()
 	_build_forfeit_label()
 	_build_choice_panel()
@@ -116,7 +124,7 @@ func _build_top_bar() -> void:
 	bar.set_anchors_preset(Control.PRESET_TOP_WIDE)
 	bar.offset_bottom = 52.0
 	bar.add_theme_stylebox_override("panel", _panel_style(UI.BG, 0.94))
-	add_child(bar)
+	_ui_root.add_child(bar)
 
 	var hb := HBoxContainer.new()
 	hb.alignment = BoxContainer.ALIGNMENT_CENTER
@@ -148,23 +156,26 @@ func _build_forfeit_label() -> void:
 	_forfeit_lbl.offset_top    = 56.0
 	_forfeit_lbl.offset_bottom = 90.0
 	_forfeit_lbl.visible = false
-	add_child(_forfeit_lbl)
+	_ui_root.add_child(_forfeit_lbl)
 
 # ── Panneau de choix ──────────────────────────────────────────────
 func _build_choice_panel() -> void:
 	_choice_panel = PanelContainer.new()
 	_choice_panel.set_anchors_preset(Control.PRESET_BOTTOM_WIDE)
-	_choice_panel.offset_top = -PANEL_H
+	_choice_panel.offset_top    = -PANEL_H
+	_choice_panel.offset_bottom = 0.0
+	_choice_panel.offset_left   = 0.0
+	_choice_panel.offset_right  = 0.0
 	_choice_panel.add_theme_stylebox_override("panel", _panel_style(UI.BG, 1.0, true))
-	add_child(_choice_panel)
+	_ui_root.add_child(_choice_panel)
 
 	var margin := MarginContainer.new()
 	for side: String in ["left", "right", "top", "bottom"]:
-		margin.add_theme_constant_override("margin_" + side, 10)
+		margin.add_theme_constant_override("margin_" + side, 12)
 	_choice_panel.add_child(margin)
 
 	var vb := VBoxContainer.new()
-	vb.add_theme_constant_override("separation", 7)
+	vb.add_theme_constant_override("separation", 8)
 	margin.add_child(vb)
 
 	# Barres de moral
@@ -205,10 +216,11 @@ func _build_choice_panel() -> void:
 	_flavor_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	vb.add_child(_flavor_lbl)
 
-	# 3 boutons de choix
+	# 3 boutons de choix — bind() capture la valeur de i à chaque itération
 	for i: int in range(3):
-		var btn := UI.make_btn(52.0)
-		btn.pressed.connect(func(): _on_choice_pressed(i))
+		var btn := UI.make_btn(56.0)
+		btn.size_flags_vertical = Control.SIZE_EXPAND_FILL
+		btn.pressed.connect(_on_choice_pressed.bind(i))
 		vb.add_child(btn)
 		_choice_btns.append(btn)
 
@@ -216,10 +228,13 @@ func _build_choice_panel() -> void:
 func _build_reveal_panel() -> void:
 	_reveal_panel = PanelContainer.new()
 	_reveal_panel.set_anchors_preset(Control.PRESET_BOTTOM_WIDE)
-	_reveal_panel.offset_top = -PANEL_H
+	_reveal_panel.offset_top    = -PANEL_H
+	_reveal_panel.offset_bottom = 0.0
+	_reveal_panel.offset_left   = 0.0
+	_reveal_panel.offset_right  = 0.0
 	_reveal_panel.visible    = false
 	_reveal_panel.add_theme_stylebox_override("panel", _panel_style(UI.BG, 1.0, true))
-	add_child(_reveal_panel)
+	_ui_root.add_child(_reveal_panel)
 
 	var margin := MarginContainer.new()
 	for side: String in ["left", "right", "top", "bottom"]:
@@ -234,10 +249,13 @@ func _build_reveal_panel() -> void:
 func _build_combat_panel() -> void:
 	_combat_panel = PanelContainer.new()
 	_combat_panel.set_anchors_preset(Control.PRESET_BOTTOM_WIDE)
-	_combat_panel.offset_top = -PANEL_H
+	_combat_panel.offset_top    = -PANEL_H
+	_combat_panel.offset_bottom = 0.0
+	_combat_panel.offset_left   = 0.0
+	_combat_panel.offset_right  = 0.0
 	_combat_panel.visible    = false
 	_combat_panel.add_theme_stylebox_override("panel", _panel_style(UI.BG, 1.0, true))
-	add_child(_combat_panel)
+	_ui_root.add_child(_combat_panel)
 
 	var margin := MarginContainer.new()
 	for side: String in ["left", "right", "top", "bottom"]:
@@ -268,7 +286,7 @@ func _build_back_btn() -> void:
 	_back_btn.offset_top    = 58.0
 	_back_btn.offset_bottom = 94.0
 	_back_btn.pressed.connect(func(): EventBus.scene_requested.emit("hub"))
-	add_child(_back_btn)
+	_ui_root.add_child(_back_btn)
 
 func set_map_label(map_id: String) -> void:
 	_map_lbl.text = GameConstants.MAP_LABELS.get(map_id, "")

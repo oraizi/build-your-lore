@@ -30,7 +30,7 @@ func update_units(p_units: Array, o_units: Array) -> void:
 				node.visible = true
 				var target := Vector3(
 					float(int(u.get("col", 0))) * GameConstants.CELL_SIZE,
-					0.3,
+					0.07,
 					float(int(u.get("row", 0))) * GameConstants.CELL_SIZE)
 				var tw := create_tween()
 				tw.tween_property(node, "position", target, 0.4).set_trans(Tween.TRANS_QUAD)
@@ -144,11 +144,12 @@ func _make_unit_node(u: Dictionary, is_player: bool) -> Node3D:
 
 # ── Caméra & éclairage ─────────────────────────────────────────────
 func _setup_camera() -> void:
-	# Vue quasi top-down : -78° d'inclinaison, 0° de rotation horizontale
-	# Grille 18×36 (CELL_SIZE=2) → centre monde ≈ (17, 0, 35)
-	camera.fov              = 65.0
-	camera.rotation_degrees = Vector3(-68.0, 0.0, 0.0)
-	camera.position         = Vector3(17.0, 45.0, 52.0)
+	# Vue tactique d'ensemble : le panel HUD couvre 400/1280 px en bas.
+	# Caméra centrée sur Z=52 (milieu de la plage Z visible [2, 103]) :
+	# à y=880 (bord panel) on voit exactement Z≈72 (bord joueur).
+	camera.fov              = 73.0
+	camera.rotation_degrees = Vector3(-78.0, 0.0, 0.0)
+	camera.position         = Vector3(17.0, 67.0, 67.0)
 
 func _setup_lighting() -> void:
 	var light := DirectionalLight3D.new()
