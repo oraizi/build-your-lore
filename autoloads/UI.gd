@@ -100,6 +100,21 @@ func make_btn_tinted(tint: Color, height: float = 52.0) -> Button:
 	b.add_theme_font_size_override("font_size", 14)
 	return b
 
+# Bouton sombre (fond BG, texte blanc) — pour "Choisir" dans les cartes faction
+func make_btn_dark(height: float = 52.0) -> Button:
+	var b := Button.new()
+	b.custom_minimum_size = Vector2(0.0, height)
+	b.add_theme_stylebox_override("normal",  _card_box(BG))
+	b.add_theme_stylebox_override("hover",   _card_box(BG.lightened(0.10)))
+	b.add_theme_stylebox_override("pressed", _card_box(BG.darkened(0.05)))
+	b.add_theme_stylebox_override("focus",   _card_box(BG))
+	b.add_theme_color_override("font_color",         TEXT)
+	b.add_theme_color_override("font_hover_color",   TEXT)
+	b.add_theme_color_override("font_pressed_color", TEXT)
+	b.add_theme_font_override("font", _cinzel)
+	b.add_theme_font_size_override("font_size", 15)
+	return b
+
 # ── Factory — séparateur ──────────────────────────────────────────
 func sep() -> HSeparator:
 	var s := HSeparator.new()
