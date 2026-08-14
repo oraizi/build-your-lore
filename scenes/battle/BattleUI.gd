@@ -40,6 +40,9 @@ func _ready() -> void:
 	game_manager.choices_ready.connect(_on_choices_ready)
 	game_manager.forfeit_warning.connect(_on_forfeit_warning)
 	EventBus.moral_changed.connect(_on_moral_changed)
+	# Après que Godot a finalisé le layout, on positionne les panels avec la
+	# vraie taille du viewport (les anchors BOTTOM ne sont fiables qu'à ce moment).
+	call_deferred("_reposition_panels")
 
 func _process(_delta: float) -> void:
 	_turn_lbl.text = "TOUR %d" % game_manager.turn
@@ -290,6 +293,24 @@ func _build_back_btn() -> void:
 
 func set_map_label(map_id: String) -> void:
 	_map_lbl.text = GameConstants.MAP_LABELS.get(map_id, "")
+
+# ── Positionnement garanti post-layout ───────────────────────────
+# Appelé en différé : viewport a sa taille définitive, on place les panels
+# en coordonnées absolues pour éviter tout problème d'anchor CanvasLayer.
+func _reposition_panels() -> void:
+	var vp := get_viewport().get_visible_rect().size
+	var y0  := vp.y - PANEL_H
+	for panel: Control in [_choice_panel, _reveal_panel, _combat_panel]:
+		panel.anchor_left   = 0.0
+		panel.anchor_top    = 0.0
+		panel.anchor_right  = 0.0
+		panel.anchor_bottom = 0.0
+		panel.offset_left   = 0.0
+		panel.offset_top    = 0.0
+		panel.offset_right  = 0.0
+		panel.offset_bottom = 0.0
+		panel.position      = Vector2(0.0, y0)
+		panel.size          = Vector2(vp.x, PANEL_H)
 
 # ── Helpers ───────────────────────────────────────────────────────
 func _make_bar(color: Color) -> ProgressBar:
