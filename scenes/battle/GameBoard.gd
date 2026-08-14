@@ -92,9 +92,10 @@ func _spawn_units(units: Array, is_player: bool) -> void:
 
 func _make_unit_node(u: Dictionary, is_player: bool) -> Node3D:
 	var root := Node3D.new()
+	# Positionné juste au-dessus de la surface de la tuile (top tuile = +0.06)
 	root.position = Vector3(
 		float(int(u.get("col", 0))) * GameConstants.CELL_SIZE,
-		0.3,
+		0.07,
 		float(int(u.get("row", 0))) * GameConstants.CELL_SIZE)
 
 	var faction: String = str(u.get("faction", "lizards"))
@@ -102,23 +103,43 @@ func _make_unit_node(u: Dictionary, is_player: bool) -> Node3D:
 	                 else GameConstants.FACTION_COLORS_OPP.get(faction, Color.GRAY)
 
 	var utype: int = int(u.get("type", GameConstants.UnitType.PAWN))
-	var scale_factor: float
+	var sf: float  # scale factor
 	match utype:
-		GameConstants.UnitType.LEADER: scale_factor = 1.4
-		GameConstants.UnitType.TANK:   scale_factor = 1.2
-		GameConstants.UnitType.HEALER: scale_factor = 0.85
-		_:                             scale_factor = 1.0
+		GameConstants.UnitType.LEADER: sf = 1.4
+		GameConstants.UnitType.TANK:   sf = 1.2
+		GameConstants.UnitType.HEALER: sf = 0.85
+		_:                             sf = 1.0
 
+	# Disque de base — marqueur au sol, toujours visible depuis le dessus
+	var base_mi  := MeshInstance3D.new()
+	var base_cyl := CylinderMesh.new()
+	base_cyl.top_radius    = 0.62 * sf
+	base_cyl.bottom_radius = 0.62 * sf
+	base_cyl.height        = 0.04
+	base_mi.mesh = base_cyl
+	var base_mat := StandardMaterial3D.new()
+	base_mat.albedo_color    = color
+	base_mat.emission_enabled = true
+	base_mat.emission        = color * 0.55
+	base_mi.material_override = base_mat
+	base_mi.position = Vector3(0.0, 0.02, 0.0)
+	root.add_child(base_mi)
+
+	# Corps capsule — visible en perspective
 	var mi  := MeshInstance3D.new()
 	var cap := CapsuleMesh.new()
-	cap.radius = 0.3 * scale_factor
-	cap.height = 0.7 * scale_factor
+	cap.radius = 0.55 * sf
+	cap.height = 1.6  * sf
 	mi.mesh    = cap
 	var mat := StandardMaterial3D.new()
-	mat.albedo_color = color
+	mat.albedo_color     = color
+	mat.emission_enabled = true
+	mat.emission         = color * 0.30
+	mat.roughness        = 0.65
 	mi.material_override = mat
-	mi.position = Vector3(0.0, 0.35 * scale_factor, 0.0)
+	mi.position = Vector3(0.0, 0.80 * sf, 0.0)
 	root.add_child(mi)
+
 	return root
 
 # ── Caméra & éclairage ─────────────────────────────────────────────
