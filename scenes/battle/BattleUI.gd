@@ -78,7 +78,12 @@ func _on_choice_pressed(idx: int) -> void:
 
 func _on_turn_ended(result: Dictionary) -> void:
 	_log_lbl.text = "\n".join(result.get("log", []))
+	var contact: bool  = bool(result.get("contact", true))
 	var quality: String = result.get("quality_signal", "neutral")
+	if not contact:
+		_quality_lbl.text = "↗ Manœuvre — rapprochez-vous pour engager"
+		_quality_lbl.add_theme_color_override("font_color", UI.TEXT_DIM)
+		return
 	match quality:
 		"bad":
 			_quality_lbl.text = "⚠ Décision coûteuse"

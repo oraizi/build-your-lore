@@ -1,7 +1,23 @@
 class_name CombatResolver
 extends RefCounted
 
-const STALEMATE_THRESHOLD: float = 8.0
+const STALEMATE_THRESHOLD:    float = 8.0
+const MELEE_CONTACT_RANGE:    int   = 4   # rows gap déclenchant le corps-à-corps
+const ARCHER_CONTACT_RANGE:   int   = 8   # rows gap déclenchant le tir d'archers
+
+# Retourne true si au moins une unité joueur est à portée d'une unité adverse.
+# Joueur avance vers row 0, adversaire vers row max → front joueur = min row, front adverse = max row.
+static func _armies_in_contact(p_units: Array, o_units: Array) -> bool:
+	var opp_front: int = _get_front_row(o_units, false)  # max row adversaire
+	for u: Dictionary in p_units:
+		if not bool(u.get("alive", false)): continue
+		var utype: int = int(u.get("type", -1))
+		var range_check: int = ARCHER_CONTACT_RANGE if utype == GameConstants.UnitType.ARCHER \
+		                     else MELEE_CONTACT_RANGE
+		# Gap = player row - opp_front ; contact si gap ≤ range_check
+		if int(u.get("row", 0)) - opp_front <= range_check:
+			return true
+	return false
 
 static func resolve(
 		p_units: Array, o_units: Array,
@@ -9,6 +25,19 @@ static func resolve(
 		p_choice: Dictionary, o_choice: Dictionary,
 		map_id: String,
 		situation: Dictionary) -> Dictionary:
+
+	# ── Pas de contact → repositionnement pur ────────────────────
+	if not _armies_in_contact(p_units, o_units):
+		return {
+			"contact":        false,
+			"player_wins":    false,
+			"p_delta":        0.0,
+			"o_delta":        0.0,
+			"p_casualties":   [],
+			"o_casualties":   [],
+			"quality_signal": "neutral",
+			"log":            ["Les armées manœuvrent — aucun contact ce tour."],
+		}
 
 	# ── Qualité de décision → delta moral ─────────────────────────
 	var p_quality_delta: float = MoralSystem.compute_decision_quality_delta(p_choice, situation)
@@ -101,6 +130,7 @@ static func resolve(
 		quality_signal = "neutral"
 
 	return {
+		"contact":       true,
 		"player_wins":   player_wins,
 		"p_delta":       p_delta,
 		"o_delta":       o_delta,

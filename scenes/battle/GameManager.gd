@@ -98,27 +98,28 @@ func _create_army(faction: String, is_player: bool) -> Array:
 	var idx: int = 0
 
 	var layout: Array = [
-		# Grille 18×36 — joueur spawn rows 31-35 (cols 0-17)
-		{"type": GameConstants.UnitType.LEADER, "col": 8,  "row": 35},
-		{"type": GameConstants.UnitType.TANK,   "col": 3,  "row": 34},
-		{"type": GameConstants.UnitType.HEALER, "col": 6,  "row": 34},
-		{"type": GameConstants.UnitType.TANK,   "col": 8,  "row": 34},
-		{"type": GameConstants.UnitType.HEALER, "col": 11, "row": 34},
-		{"type": GameConstants.UnitType.TANK,   "col": 13, "row": 34},
-		{"type": GameConstants.UnitType.ARCHER, "col": 1,  "row": 33},
-		{"type": GameConstants.UnitType.ARCHER, "col": 6,  "row": 33},
-		{"type": GameConstants.UnitType.ARCHER, "col": 11, "row": 33},
-		{"type": GameConstants.UnitType.ARCHER, "col": 16, "row": 33},
-		{"type": GameConstants.UnitType.PAWN,   "col": 2,  "row": 32},
-		{"type": GameConstants.UnitType.PAWN,   "col": 5,  "row": 32},
-		{"type": GameConstants.UnitType.PAWN,   "col": 8,  "row": 32},
-		{"type": GameConstants.UnitType.PAWN,   "col": 11, "row": 32},
-		{"type": GameConstants.UnitType.PAWN,   "col": 14, "row": 32},
-		{"type": GameConstants.UnitType.PAWN,   "col": 1,  "row": 31},
-		{"type": GameConstants.UnitType.PAWN,   "col": 4,  "row": 31},
-		{"type": GameConstants.UnitType.PAWN,   "col": 7,  "row": 31},
-		{"type": GameConstants.UnitType.PAWN,   "col": 11, "row": 31},
-		{"type": GameConstants.UnitType.PAWN,   "col": 15, "row": 31},
+		# Grille 18×36 — joueur spawn rows 23-27 (cols 0-17)
+		# Front joueur (row 23) vs front adverse (row 12) → écart 11 → contact ~tour 4
+		{"type": GameConstants.UnitType.LEADER, "col": 8,  "row": 27},
+		{"type": GameConstants.UnitType.TANK,   "col": 3,  "row": 26},
+		{"type": GameConstants.UnitType.HEALER, "col": 6,  "row": 26},
+		{"type": GameConstants.UnitType.TANK,   "col": 8,  "row": 26},
+		{"type": GameConstants.UnitType.HEALER, "col": 11, "row": 26},
+		{"type": GameConstants.UnitType.TANK,   "col": 13, "row": 26},
+		{"type": GameConstants.UnitType.ARCHER, "col": 1,  "row": 25},
+		{"type": GameConstants.UnitType.ARCHER, "col": 6,  "row": 25},
+		{"type": GameConstants.UnitType.ARCHER, "col": 11, "row": 25},
+		{"type": GameConstants.UnitType.ARCHER, "col": 16, "row": 25},
+		{"type": GameConstants.UnitType.PAWN,   "col": 2,  "row": 24},
+		{"type": GameConstants.UnitType.PAWN,   "col": 5,  "row": 24},
+		{"type": GameConstants.UnitType.PAWN,   "col": 8,  "row": 24},
+		{"type": GameConstants.UnitType.PAWN,   "col": 11, "row": 24},
+		{"type": GameConstants.UnitType.PAWN,   "col": 14, "row": 24},
+		{"type": GameConstants.UnitType.PAWN,   "col": 1,  "row": 23},
+		{"type": GameConstants.UnitType.PAWN,   "col": 4,  "row": 23},
+		{"type": GameConstants.UnitType.PAWN,   "col": 7,  "row": 23},
+		{"type": GameConstants.UnitType.PAWN,   "col": 11, "row": 23},
+		{"type": GameConstants.UnitType.PAWN,   "col": 15, "row": 23},
 	]
 
 	for entry: Dictionary in layout:
@@ -290,30 +291,33 @@ func _execute_combat() -> void:
 		p_choice, o_choice,
 		map_id, situation)
 
-	# Appliquer les pertes
-	var p_cas: Array = result.get("p_casualties", [])
-	var o_cas: Array = result.get("o_casualties", [])
-	we_lost_units_this_turn = p_cas.size() > 0
-	player_units   = CombatResolver.apply_casualties(player_units,   p_cas)
-	opponent_units = CombatResolver.apply_casualties(opponent_units, o_cas)
-	p_casualties_total += p_cas.size()
+	var contact: bool  = bool(result.get("contact", true))
+	var p_cas:   Array = result.get("p_casualties", [])
+	var o_cas:   Array = result.get("o_casualties", [])
 
-	# Healer passif : soin HP + aura morale
-	var p_moral_aura: float = _apply_healer_passives(player_units, true)
-	var o_moral_aura: float = _apply_healer_passives(opponent_units, false)
-	player_moral   = clampf(player_moral   + p_moral_aura, GameConstants.MORAL_MIN, GameConstants.MORAL_MAX)
-	opponent_moral = clampf(opponent_moral + o_moral_aura, GameConstants.MORAL_MIN, GameConstants.MORAL_MAX)
+	if contact:
+		# Appliquer les pertes
+		we_lost_units_this_turn = p_cas.size() > 0
+		player_units   = CombatResolver.apply_casualties(player_units,   p_cas)
+		opponent_units = CombatResolver.apply_casualties(opponent_units, o_cas)
+		p_casualties_total += p_cas.size()
 
-	# Mettre à jour le moral
-	var old_p := player_moral
-	var old_o := opponent_moral
-	player_moral   = clampf(player_moral   + float(result.get("p_delta", 0)), GameConstants.MORAL_MIN, GameConstants.MORAL_MAX)
-	opponent_moral = clampf(opponent_moral + float(result.get("o_delta", 0)), GameConstants.MORAL_MIN, GameConstants.MORAL_MAX)
+		# Healer passif : soin HP + aura morale
+		var p_moral_aura: float = _apply_healer_passives(player_units, true)
+		var o_moral_aura: float = _apply_healer_passives(opponent_units, false)
+		player_moral   = clampf(player_moral   + p_moral_aura, GameConstants.MORAL_MIN, GameConstants.MORAL_MAX)
+		opponent_moral = clampf(opponent_moral + o_moral_aura, GameConstants.MORAL_MIN, GameConstants.MORAL_MAX)
 
-	EventBus.moral_changed.emit(true,  player_moral,   player_moral - old_p)
-	EventBus.moral_changed.emit(false, opponent_moral, opponent_moral - old_o)
-	EventBus.casualties_occurred.emit(true,  p_cas)
-	EventBus.casualties_occurred.emit(false, o_cas)
+		# Mettre à jour le moral
+		var old_p := player_moral
+		var old_o := opponent_moral
+		player_moral   = clampf(player_moral   + float(result.get("p_delta", 0)), GameConstants.MORAL_MIN, GameConstants.MORAL_MAX)
+		opponent_moral = clampf(opponent_moral + float(result.get("o_delta", 0)), GameConstants.MORAL_MIN, GameConstants.MORAL_MAX)
+
+		EventBus.moral_changed.emit(true,  player_moral,   player_moral - old_p)
+		EventBus.moral_changed.emit(false, opponent_moral, opponent_moral - old_o)
+		EventBus.casualties_occurred.emit(true,  p_cas)
+		EventBus.casualties_occurred.emit(false, o_cas)
 
 	last_result = result
 	last_opp_action = {
@@ -321,17 +325,23 @@ func _execute_combat() -> void:
 		"dir":  _detect_direction(o_choice),
 	}
 
-	# ── Animation de confrontation visuelle ───────────────────────
-	# Les unités de front-line convergent vers la zone de contact,
-	# les pertes disparaissent, les survivants reviennent aux positions finales.
+	# ── Visuel ────────────────────────────────────────────────────
 	if game_board:
-		await game_board.animate_combat(player_units, opponent_units, p_cas, o_cas)
+		if contact:
+			# Confrontation : avancée → choc → pertes → retour positions
+			await game_board.animate_combat(player_units, opponent_units, p_cas, o_cas)
+		else:
+			# Repositionnement pur : déplacer sans confrontation
+			game_board.update_units(player_units, opponent_units)
+			await get_tree().create_timer(0.4).timeout
 
 	# ── Afficher les résultats après l'animation ──────────────────
 	_set_phase(Phase.COMBAT)
 	turn_ended.emit(result)
 
-	# ── Vérification fin de partie ────────────────────────────────
+	# ── Vérification fin de partie (uniquement si contact ce tour) ──
+	if not contact:
+		return
 	var p_collapsed: bool = player_moral   <= GameConstants.MORAL_MIN
 	var o_collapsed: bool = opponent_moral <= GameConstants.MORAL_MIN
 	if p_collapsed or o_collapsed:
