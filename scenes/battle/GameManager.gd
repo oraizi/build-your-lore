@@ -46,6 +46,7 @@ var opp_last_choice_id:    String = ""   # cooldown IA — l'adversaire ne rép�
 
 # Carry-over depuis post-bataille précédente
 var carry_over: Dictionary = {}
+var game_board: GameBoard   = null   # référence au GameBoard, initialisée dans _post_init
 
 func _ready() -> void:
 	# Charger et consommer le carry-over
@@ -68,9 +69,9 @@ func _process(delta: float) -> void:
 
 # ── Post-init (deferred, après que tous les siblings soient prêts) ──
 func _post_init() -> void:
-	var board: Node = get_parent().get_node("GameBoard")
-	var ui:    Node = get_parent().get_node("BattleUI")
-	board.init_board(map_id, player_units, opponent_units)
+	game_board = get_parent().get_node("GameBoard")
+	var ui: Node = get_parent().get_node("BattleUI")
+	game_board.init_board(map_id, player_units, opponent_units)
 	ui.set_map_label(map_id)
 	EventBus.battle_started.emit(map_id)
 	_generate_choices()
@@ -289,13 +290,15 @@ func _execute_combat() -> void:
 		p_choice, o_choice,
 		map_id, situation)
 
-	# Appliquer les pertes (HP-based — les ids des morts sont dans le résultat)
-	we_lost_units_this_turn = result.get("p_casualties", []).size() > 0
-	player_units   = CombatResolver.apply_casualties(player_units,   result.get("p_casualties", []))
-	opponent_units = CombatResolver.apply_casualties(opponent_units, result.get("o_casualties", []))
-	p_casualties_total += result.get("p_casualties", []).size()
+	# Appliquer les pertes
+	var p_cas: Array = result.get("p_casualties", [])
+	var o_cas: Array = result.get("o_casualties", [])
+	we_lost_units_this_turn = p_cas.size() > 0
+	player_units   = CombatResolver.apply_casualties(player_units,   p_cas)
+	opponent_units = CombatResolver.apply_casualties(opponent_units, o_cas)
+	p_casualties_total += p_cas.size()
 
-	# Healer passif : soin HP + aura morale après chaque combat
+	# Healer passif : soin HP + aura morale
 	var p_moral_aura: float = _apply_healer_passives(player_units, true)
 	var o_moral_aura: float = _apply_healer_passives(opponent_units, false)
 	player_moral   = clampf(player_moral   + p_moral_aura, GameConstants.MORAL_MIN, GameConstants.MORAL_MAX)
@@ -309,8 +312,8 @@ func _execute_combat() -> void:
 
 	EventBus.moral_changed.emit(true,  player_moral,   player_moral - old_p)
 	EventBus.moral_changed.emit(false, opponent_moral, opponent_moral - old_o)
-	EventBus.casualties_occurred.emit(true,  result.get("p_casualties", []))
-	EventBus.casualties_occurred.emit(false, result.get("o_casualties", []))
+	EventBus.casualties_occurred.emit(true,  p_cas)
+	EventBus.casualties_occurred.emit(false, o_cas)
 
 	last_result = result
 	last_opp_action = {
@@ -318,14 +321,22 @@ func _execute_combat() -> void:
 		"dir":  _detect_direction(o_choice),
 	}
 
-	# Fin par effondrement moral
+	# ── Animation de confrontation visuelle ───────────────────────
+	# Les unités de front-line convergent vers la zone de contact,
+	# les pertes disparaissent, les survivants reviennent aux positions finales.
+	if game_board:
+		await game_board.animate_combat(player_units, opponent_units, p_cas, o_cas)
+
+	# ── Afficher les résultats après l'animation ──────────────────
+	_set_phase(Phase.COMBAT)
+	turn_ended.emit(result)
+
+	# ── Vérification fin de partie ────────────────────────────────
 	var p_collapsed: bool = player_moral   <= GameConstants.MORAL_MIN
 	var o_collapsed: bool = opponent_moral <= GameConstants.MORAL_MIN
 	if p_collapsed or o_collapsed:
 		is_over = true
 		winner  = "opponent" if p_collapsed else "player"
-		_set_phase(Phase.COMBAT)
-		turn_ended.emit(result)
 		await get_tree().create_timer(1.5).timeout
 		ReputationSystem.apply_battle_result(GameData.faction_id, winner == "player")
 		GameData.last_battle_winner      = winner
@@ -335,26 +346,19 @@ func _execute_combat() -> void:
 		EventBus.game_over.emit(winner)
 		return
 
-	# Vérifier fin de partie par mort du leader
 	var p_dead: bool = CombatResolver.is_leader_dead(player_units)
 	var o_dead: bool = CombatResolver.is_leader_dead(opponent_units)
 	if p_dead or o_dead:
 		is_over = true
 		winner  = "opponent" if p_dead else "player"
-		_set_phase(Phase.COMBAT)
-		turn_ended.emit(result)
 		await get_tree().create_timer(1.5).timeout
 		ReputationSystem.apply_battle_result(GameData.faction_id, winner == "player")
-		# Sauvegarder l'état pour PostBattle.gd
 		GameData.last_battle_winner      = winner
 		GameData.last_battle_opp_faction = _opponent_faction()
 		GameData.last_battle_opp_morale  = opponent_moral
 		game_over.emit(winner)
 		EventBus.game_over.emit(winner)
 		return
-
-	_set_phase(Phase.COMBAT)
-	turn_ended.emit(result)
 
 func next_turn() -> void:
 	if is_over:

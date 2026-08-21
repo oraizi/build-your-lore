@@ -77,7 +77,6 @@ func _on_choice_pressed(idx: int) -> void:
 	_reveal_lbl.text = "Décision confirmée. En attente de résolution..."
 
 func _on_turn_ended(result: Dictionary) -> void:
-	game_board.update_units(game_manager.player_units, game_manager.opponent_units)
 	_log_lbl.text = "\n".join(result.get("log", []))
 	var quality: String = result.get("quality_signal", "neutral")
 	match quality:

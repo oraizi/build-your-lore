@@ -37,6 +37,90 @@ func update_units(p_units: Array, o_units: Array) -> void:
 			else:
 				node.visible = false
 
+# ── Animation de confrontation visuelle ────────────────────────────
+# Appelée pendant la phase COMBAT — attend la fin de l'animation.
+# p_units / o_units sont les états POST-apply_choice (positions finales, alive déjà mis à jour).
+# p_casualties / o_casualties : ids des unités tombées CE tour.
+func animate_combat(p_units: Array, o_units: Array,
+		p_casualties: Array, o_casualties: Array) -> void:
+
+	var all_units: Array = p_units + o_units
+
+	# Zone de contact : milieu entre les deux fronts
+	var p_front: int   = _get_player_front(p_units)
+	var o_front: int   = _get_opp_front(o_units)
+	var clash_z: float = ((float(p_front) + float(o_front)) / 2.0) * GameConstants.CELL_SIZE
+
+	# ── Étape 1 — Avancée des unités de front vers la zone de contact (0.45s)
+	var adv := create_tween()
+	adv.set_parallel(true)
+	for u: Dictionary in all_units:
+		if not bool(u.get("alive", false)): continue
+		var nid: String = str(u.get("id", ""))
+		if not unit_nodes.has(nid): continue
+		if not _is_front_unit(u, p_units, o_units): continue
+		var node: Node3D = unit_nodes[nid]
+		var tp := Vector3(node.position.x, node.position.y, clash_z)
+		adv.tween_property(node, "position", tp, 0.45) \
+			.set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
+	await adv.finished
+
+	# ── Étape 2 — Pulse d'impact sur les unités de front (0.25s)
+	_flash_clash(all_units, p_units, o_units)
+	await get_tree().create_timer(0.25).timeout
+
+	# ── Étape 3 — Disparition des pertes (scale → 0, 0.35s)
+	var all_cas: Array = p_casualties + o_casualties
+	if not all_cas.is_empty():
+		var die := create_tween()
+		die.set_parallel(true)
+		for uid: String in all_cas:
+			if unit_nodes.has(uid):
+				die.tween_property(unit_nodes[uid], "scale", Vector3.ZERO, 0.35) \
+					.set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_IN)
+		await die.finished
+		for uid: String in all_cas:
+			if unit_nodes.has(uid):
+				unit_nodes[uid].visible = false
+
+	# ── Étape 4 — Retour des survivants à leurs positions finales (0.45s)
+	update_units(p_units, o_units)
+	await get_tree().create_timer(0.45).timeout
+
+# Pulse de scale sur les unités de front au moment du choc
+func _flash_clash(all_units: Array, p_units: Array, o_units: Array) -> void:
+	for u: Dictionary in all_units:
+		if not bool(u.get("alive", false)): continue
+		var nid: String = str(u.get("id", ""))
+		if not unit_nodes.has(nid): continue
+		if not _is_front_unit(u, p_units, o_units): continue
+		var node: Node3D = unit_nodes[nid]
+		var tw := create_tween()
+		tw.tween_property(node, "scale", Vector3(1.45, 1.45, 1.45), 0.08)
+		tw.tween_property(node, "scale", Vector3.ONE,               0.12)
+
+# Row le plus bas (le plus avancé) des unités joueur vivantes
+func _get_player_front(p_units: Array) -> int:
+	var r: int = GameConstants.GRID_ROWS
+	for u: Dictionary in p_units:
+		if bool(u.get("alive", false)):
+			r = mini(r, int(u.get("row", GameConstants.GRID_ROWS)))
+	return r
+
+# Row le plus haut (le plus avancé) des unités adverses vivantes
+func _get_opp_front(o_units: Array) -> int:
+	var r: int = 0
+	for u: Dictionary in o_units:
+		if bool(u.get("alive", false)):
+			r = maxi(r, int(u.get("row", 0)))
+	return r
+
+# Vrai si l'unité est dans les 5 premiers rows depuis son front (front-line)
+func _is_front_unit(u: Dictionary, p_units: Array, o_units: Array) -> bool:
+	if str(u.get("id", "")).begins_with("P"):
+		return int(u.get("row", 0)) <= _get_player_front(p_units) + 5
+	return int(u.get("row", 0)) >= _get_opp_front(o_units) - 5
+
 # ── Construction de la grille ─────────────────────────────────────
 func _build_grid() -> void:
 	for row: int in range(GameConstants.GRID_ROWS):
