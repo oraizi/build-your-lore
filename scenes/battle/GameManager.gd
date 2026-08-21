@@ -39,7 +39,10 @@ var winner:   String = ""
 
 var no_decision_turns: int = 0   # tours consécutifs sans décision du joueur
 
-var opp_action_history: Array = []   # max 3 entrées {type, dir} — détection de patterns
+var opp_action_history:    Array  = []   # max 3 entrées {type, dir} — détection patterns adverses
+var player_action_history: Array  = []   # max 3 entrées {type, dir} — IA réactive aux patterns joueur
+var player_last_choice_id: String = ""   # exclut la tactique du tour précédent du pool joueur
+var opp_last_choice_id:    String = ""   # cooldown IA — l'adversaire ne répète pas la même tactique
 
 # Carry-over depuis post-bataille précédente
 var carry_over: Dictionary = {}
@@ -150,9 +153,11 @@ func _generate_choices() -> void:
 	var allow_interv: bool   = PersonalitySystem.can_intervene(player_moral, p_casualties_total, turn)
 
 	player_choices   = ChoiceGenerator.generate(
-		map_id, player_units, opponent_units, dom, player_moral, situation, faction_data, allow_interv)
+		map_id, player_units, opponent_units, dom, player_moral, situation, faction_data, allow_interv,
+		player_last_choice_id)
 	opponent_choices = ChoiceGenerator.generate_opponent(
-		map_id, opponent_units, player_units, _opponent_faction(), opponent_moral, situation)
+		map_id, opponent_units, player_units, _opponent_faction(), opponent_moral, situation,
+		opp_last_choice_id)
 
 	choices_ready.emit(player_choices, allow_interv)
 
@@ -203,14 +208,55 @@ func _declare_forfeit() -> void:
 
 func _resolve_opponent() -> void:
 	var dom: String = ChoiceGenerator._faction_dominant(_opponent_faction())
-	var best := 0
+
+	# Détecter le pattern du joueur pour que l'IA réagisse
+	var p_pattern: String = MoralSystem._detect_pattern(player_action_history)
+
+	var best := -1
 	var best_w := -1.0
 	for i: int in range(opponent_choices.size()):
-		var w: float = float(opponent_choices[i].get("weights", {}).get(dom, 0))
+		var c: Dictionary = opponent_choices[i]
+		var id: String = c.get("id", "")
+
+		# Cooldown : l'IA ne rejoue pas la même tactique deux tours de suite
+		if id == opp_last_choice_id:
+			continue
+
+		var w: float = float(c.get("weights", {}).get(dom, 0))
+
+		# IA réactive : boost si le joueur est lisible
+		if p_pattern == "always_offensive" and str(c.get("type", "")) == "defensive":
+			w += 2.0
+		if p_pattern == "always_defensive" and str(c.get("type", "")) == "offensive":
+			w += 2.0
+		if p_pattern == "flanking_right" and id == "left_flank":
+			w += 2.0
+		if p_pattern == "flanking_left" and id == "right_flank":
+			w += 2.0
+
 		if w > best_w:
 			best_w = w
 			best   = i
+
+	# Fallback si le cooldown bloque tous les choix (ex: pool de 1 seule option)
+	if best < 0:
+		best = 0
+
 	opponent_sel = best
+
+	# Enregistrer le choix adverse pour le cooldown du prochain tour
+	opp_last_choice_id = opponent_choices[opponent_sel].get("id", "")
+
+	# Enregistrer l'action du joueur dans l'historique (pour IA réactive tours suivants)
+	if player_sel >= 0 and player_sel < player_choices.size():
+		var p_choice: Dictionary = player_choices[player_sel]
+		player_last_choice_id = p_choice.get("id", "")
+		player_action_history.append({
+			"type": str(p_choice.get("type", "tactical")),
+			"dir":  _detect_direction(p_choice),
+		})
+		if player_action_history.size() > 3:
+			player_action_history.pop_front()
 
 	# Enregistrer l'action adversaire dans l'historique (max 3 tours)
 	var o_choice: Dictionary = opponent_choices[opponent_sel]

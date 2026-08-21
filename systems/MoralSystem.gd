@@ -128,6 +128,17 @@ static func compute_decision_quality_delta(
 	if choice.get("id", "") == "right_flank"  and opp_right >= 3: quality_mod -= 5.0
 	if choice.get("id", "") == "full_assault" and opp_tanks >= 3: quality_mod -= 6.0
 
+	# Nouvelles tactiques — qualité contextuelle
+	if choice.get("id", "") == "charge_center":
+		if opp_tanks <= 1: quality_mod += 5.0
+		if opp_tanks >= 2: quality_mod -= 5.0
+	if choice.get("id", "") == "feigned_retreat" and pattern == "always_offensive": quality_mod += 5.0
+	if choice.get("id", "") == "counter_charge"  and pattern == "always_offensive": quality_mod += 5.0
+	if choice.get("id", "") == "harass_flanks":
+		if opp_right <= 1: quality_mod += 4.0
+		if opp_right >= 3: quality_mod -= 4.0
+	if choice.get("id", "") == "shield_wall" and opp_tanks >= 2: quality_mod += 4.0
+
 	return base_mod + quality_mod
 
 # ── Terrain destination pour l'assemblage de phrase ───────────────

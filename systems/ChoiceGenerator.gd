@@ -12,7 +12,8 @@ static func generate(
 		morale: float,
 		situation: Dictionary,
 		faction_data: Dictionary,
-		allow_leader_intervention: bool) -> Array[Dictionary]:
+		allow_leader_intervention: bool,
+		last_choice_id: String = "") -> Array[Dictionary]:
 
 	var morale_key: String   = GameConstants.get_moral_state_key(morale)
 	var terrain_avail: Array = situation.get("terrain_near_front", [])
@@ -28,6 +29,10 @@ static func generate(
 		var tactic: Dictionary = ChoicesPool.TACTICS[id]
 
 		if tactic.get("is_leader_intervention", false):
+			continue
+
+		# Exclure le choix du tour précédent pour éviter les répétitions
+		if last_choice_id != "" and id == last_choice_id:
 			continue
 
 		# Gate terrain
@@ -63,12 +68,26 @@ static func generate(
 
 		# Boost des poids counter-pattern (sur la copie uniquement)
 		var w: Dictionary = entry.get("weights", {}).duplicate()
-		if pattern == "flanking_right"   and id == "left_flank":      w[dom_trait] = int(w.get(dom_trait, 0)) + 2
-		if pattern == "flanking_left"    and id == "right_flank":     w[dom_trait] = int(w.get(dom_trait, 0)) + 2
+
+		# — Réactivité immédiate : dès le premier acte adverse (single-turn) —
+		var opp_last_dir:  String = situation.get("opp_last_dir",  "center")
+		var opp_last_type: String = situation.get("opp_last_type", "tactical")
+		if opp_last_dir == "right" and id == "left_flank":                   w[dom_trait] = int(w.get(dom_trait, 0)) + 1
+		if opp_last_dir == "left"  and id == "right_flank":                  w[dom_trait] = int(w.get(dom_trait, 0)) + 1
+		if opp_last_dir == "right" and id == "harass_flanks":                w[dom_trait] = int(w.get(dom_trait, 0)) + 1
+		if opp_last_type == "offensive":
+			if str(tactic.get("type", "")) == "defensive":                   w[dom_trait] = int(w.get(dom_trait, 0)) + 1
+			if id == "counter_charge":                                        w[dom_trait] = int(w.get(dom_trait, 0)) + 2
+		if opp_last_type == "defensive":
+			if str(tactic.get("type", "")) == "offensive":                   w[dom_trait] = int(w.get(dom_trait, 0)) + 1
+
+		# — Réactivité pattern : boost cumulatif après 2 actes identiques —
+		if pattern == "flanking_right"   and id == "left_flank":             w[dom_trait] = int(w.get(dom_trait, 0)) + 2
+		if pattern == "flanking_left"    and id == "right_flank":            w[dom_trait] = int(w.get(dom_trait, 0)) + 2
 		if pattern == "always_offensive":
-			if str(tactic.get("type","")) == "defensive":             w[dom_trait] = int(w.get(dom_trait, 0)) + 2
+			if str(tactic.get("type","")) == "defensive":                    w[dom_trait] = int(w.get(dom_trait, 0)) + 2
 		if pattern == "always_defensive":
-			if str(tactic.get("type","")) == "offensive":             w[dom_trait] = int(w.get(dom_trait, 0)) + 2
+			if str(tactic.get("type","")) == "offensive":                    w[dom_trait] = int(w.get(dom_trait, 0)) + 2
 		entry["weights"] = w
 
 		match str(tactic.get("type", "tactical")):
@@ -308,12 +327,13 @@ static func generate_opponent(
 		p_units: Array,
 		faction_id: String,
 		morale: float,
-		situation: Dictionary) -> Array[Dictionary]:
+		situation: Dictionary,
+		last_choice_id: String = "") -> Array[Dictionary]:
 
 	var faction_data: Dictionary = _get_faction_data(faction_id)
 	var dom: String = _faction_dominant(faction_id)
 	# Pour l'adversaire : p_units et o_units sont inversés (l'adversaire est le "joueur" ici)
-	return generate(map_id, units, p_units, dom, morale, situation, faction_data, false)
+	return generate(map_id, units, p_units, dom, morale, situation, faction_data, false, last_choice_id)
 
 static func _faction_dominant(faction_id: String) -> String:
 	match faction_id:

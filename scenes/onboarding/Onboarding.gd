@@ -2,13 +2,18 @@ extends Control
 
 var _current_step:  int  = 0
 var _total_steps:   int  = Dilemmas.ALL.size()
+var _selected_idx:  int  = -1
 
-var _step_lbl:      Label
-var _card_lbl:      Label
+var _banner_lbl:    Label
+var _body_lbl:      Label
 var _choice_btns:   Array[Button] = []
+var _choice_labels: Array[String] = []
+var _continue_btn:  Button
+var _dilemma_view:  Control
 var _faction_panel: Control
 
 # Summary step
+var _step_lbl:      Label
 var _name_edit:     LineEdit
 var _profile_lbl:   Label
 var _expanded_idx:  int = -1
@@ -25,41 +30,71 @@ func _show_step() -> void:
 		_show_summary()
 
 func _show_dilemma(idx: int) -> void:
+	_dilemma_view.visible  = true
 	_faction_panel.visible = false
-	_card_lbl.visible      = true
 
 	var d: Dictionary = Dilemmas.ALL[idx]
-	_card_lbl.text = str(d.get("situation", ""))
-	_step_lbl.text = "DILEMME %d / %d" % [idx + 1, _total_steps]
+	_banner_lbl.text = "Choix %d / %d" % [idx + 1, _total_steps]
+	_body_lbl.text   = str(d.get("situation", ""))
+
+	_selected_idx = -1
+	_continue_btn.disabled = true
+	_choice_labels.clear()
 
 	var choices: Array = d.get("choices", [])
 	for i: int in range(_choice_btns.size()):
 		if i < choices.size():
+			var label := str(choices[i].get("label", ""))
+			_choice_labels.append(label)
+			_choice_btns[i].text    = label
 			_choice_btns[i].visible = true
-			_choice_btns[i].text    = str(choices[i].get("label", ""))
 		else:
+			_choice_labels.append("")
 			_choice_btns[i].visible = false
 
-func _on_choice(idx: int) -> void:
+	_refresh_choice_styles()
+
+func _on_choice_select(idx: int) -> void:
+	_selected_idx = idx
+	_continue_btn.disabled = false
+	_refresh_choice_styles()
+
+func _refresh_choice_styles() -> void:
+	const STRIP     := Color(0.68, 0.58, 0.42)
+	const STRIP_SEL := Color(0.92, 0.86, 0.72)
+	for i: int in range(_choice_btns.size()):
+		var b := _choice_btns[i]
+		if i == _selected_idx:
+			b.add_theme_stylebox_override("normal", UI._strip_box(STRIP_SEL))
+			b.add_theme_stylebox_override("focus",  UI._strip_box(STRIP_SEL))
+			if i < _choice_labels.size():
+				b.text = "◁  " + _choice_labels[i]
+		else:
+			b.add_theme_stylebox_override("normal", UI._strip_box(STRIP))
+			b.add_theme_stylebox_override("focus",  UI._strip_box(STRIP))
+			if i < _choice_labels.size():
+				b.text = _choice_labels[i]
+
+func _on_continue() -> void:
+	if _selected_idx < 0:
+		return
 	var d: Dictionary  = Dilemmas.ALL[_current_step]
 	var choices: Array = d.get("choices", [])
-	if idx >= choices.size():
+	if _selected_idx >= choices.size():
 		return
-	PersonalitySystem.apply_delta(choices[idx].get("delta", {}))
+	PersonalitySystem.apply_delta(choices[_selected_idx].get("delta", {}))
 	_current_step += 1
 	_show_step()
 
 func _show_summary() -> void:
-	for btn: Button in _choice_btns:
-		btn.visible = false
-	_card_lbl.visible = false
-	_step_lbl.text    = "VOTRE PROFIL"
+	_dilemma_view.visible  = false
+	_faction_panel.visible = true
+	_banner_lbl.text       = "Votre Profil"
 
 	var dom: String = PersonalitySystem.get_dominant()
 	_profile_lbl.text = Dilemmas.SUMMARY_PHRASES.get(dom, "")
 	if GameData.leader_name != "Commandant":
 		_name_edit.text = GameData.leader_name
-	_faction_panel.visible = true
 
 # ── Accordion factions ────────────────────────────────────────────
 func _on_faction_header(idx: int) -> void:
@@ -99,38 +134,69 @@ func _build_ui() -> void:
 	scroll.add_child(margin)
 
 	var vb := VBoxContainer.new()
-	vb.add_theme_constant_override("separation", 14)
+	vb.add_theme_constant_override("separation", 0)
 	margin.add_child(vb)
 
-	vb.add_child(UI.sp(44))
+	vb.add_child(UI.sp(40))
 
-	_step_lbl = UI.lbl_title("", 15, UI.TEXT)
-	vb.add_child(_step_lbl)
+	# Bannière toujours visible (titre de l'étape)
+	var banner_pc := UI.make_banner("", 17)
+	banner_pc.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_banner_lbl = banner_pc.get_child(0)
+	vb.add_child(banner_pc)
 
-	vb.add_child(UI.sp(20))
+	vb.add_child(UI.sp(24))
 
-	# Carte situation (dilemmes)
-	var c := UI.card(16)
-	c.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	vb.add_child(c)
+	# ── Vue dilemme ──────────────────────────────────────────────
+	_dilemma_view = VBoxContainer.new()
+	_dilemma_view.add_theme_constant_override("separation", 0)
+	vb.add_child(_dilemma_view)
 
-	_card_lbl = UI.lbl_title_wrap("", 14, UI.TEXT_CARD)
-	_card_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
-	c.add_child(_card_lbl)
+	# Texte de situation (grand, blanc, sur le fond)
+	_body_lbl = UI.lbl_title_wrap("", 16, UI.TEXT)
+	_body_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_dilemma_view.add_child(_body_lbl)
 
-	vb.add_child(UI.sp(4))
+	_dilemma_view.add_child(UI.sp(20))
 
-	# Boutons de choix
+	# Carte-scroll parchemin : choix + bouton continuer
+	var scroll_card := UI.card_scroll(18)
+	scroll_card.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_dilemma_view.add_child(scroll_card)
+
+	var card_vb := VBoxContainer.new()
+	card_vb.add_theme_constant_override("separation", 8)
+	scroll_card.add_child(card_vb)
+
 	for i: int in range(3):
-		var btn := UI.make_btn(56)
-		btn.pressed.connect(func(): _on_choice(i))
-		vb.add_child(btn)
+		var btn := UI.make_btn_scroll_choice(52)
+		var ii  := i
+		btn.pressed.connect(func(): _on_choice_select(ii))
+		card_vb.add_child(btn)
 		_choice_btns.append(btn)
 
-	# Panel résumé + factions (caché au départ)
+	card_vb.add_child(UI.sp(10))
+
+	_continue_btn = UI.make_btn_green(50)
+	_continue_btn.text     = "Continuer"
+	_continue_btn.disabled = true
+	_continue_btn.pressed.connect(_on_continue)
+	card_vb.add_child(_continue_btn)
+
+	# ── Vue résumé / factions (cachée au départ) ─────────────────
 	_faction_panel = _build_faction_panel()
 	_faction_panel.visible = false
 	vb.add_child(_faction_panel)
+
+	vb.add_child(UI.sp(20))
+
+	# Pied de page
+	var footer := UI.lbl_wrap(
+		"À mesure que l'aventure suivra son cours, son caractère continuera de s'affirmer ou se métamorphosera selon vos choix…",
+		12, UI.TEXT_DIM
+	)
+	footer.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	vb.add_child(footer)
 
 	vb.add_child(UI.sp(32))
 
@@ -138,12 +204,15 @@ func _build_faction_panel() -> Control:
 	var panel := VBoxContainer.new()
 	panel.add_theme_constant_override("separation", 12)
 
-	# NOM
+	_step_lbl = UI.lbl_title("", 13, UI.TEXT)
+	_step_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
+	panel.add_child(_step_lbl)
+
+	# Champ nom
 	var nom_lbl := UI.lbl_title("NOM :", 13, UI.TEXT)
 	nom_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
 	panel.add_child(nom_lbl)
 
-	# Champ de saisie du nom
 	_name_edit = LineEdit.new()
 	_name_edit.placeholder_text = "Votre nom de commandant"
 	_name_edit.custom_minimum_size = Vector2(0, 48)
@@ -166,21 +235,18 @@ func _build_faction_panel() -> Control:
 	_name_edit.text_changed.connect(func(t: String): GameData.leader_name = t)
 	panel.add_child(_name_edit)
 
-	# Profil personnalité (peuplé dynamiquement dans _show_summary)
 	_profile_lbl = UI.lbl_title_wrap("", 13, UI.TEXT)
 	_profile_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
 	panel.add_child(_profile_lbl)
 
 	panel.add_child(UI.sp(4))
 
-	# Invite faction
 	var prompt := UI.lbl_title_wrap(Dilemmas.FACTION_PROMPT, 13, UI.TEXT)
 	prompt.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
 	panel.add_child(prompt)
 
 	panel.add_child(UI.sp(8))
 
-	# Items de faction — accordéon
 	var factions: Array[Dictionary] = [
 		{"id": "lizards", "label": "Armée des Lézards",
 		 "color": Color(0.13, 0.77, 0.37),
@@ -205,13 +271,11 @@ func _build_faction_panel() -> Control:
 		var fdsc := str(f["desc"])
 		var ii   := i
 
-		# Bouton header — nom + flèche
 		var hdr := UI.make_btn(52)
 		hdr.text = flbl + "   ▾"
 		hdr.pressed.connect(func(): _on_faction_header(ii))
 		panel.add_child(hdr)
 
-		# Carte dépliée
 		var expand_card := UI.card(16)
 		expand_card.visible = false
 		var cvb := VBoxContainer.new()

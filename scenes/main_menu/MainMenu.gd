@@ -19,26 +19,37 @@ func _build_ui() -> void:
 
 	vb.add_child(UI.sp_flex())
 
-	var title := UI.lbl_title("BUILD YOUR LORE", 30)
-	vb.add_child(title)
+	# Bannière titre
+	var banner := UI.make_banner("TACTILORD", 20)
+	banner.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	vb.add_child(banner)
 
-	vb.add_child(UI.sp(10))
+	vb.add_child(UI.sp(36))
 
-	var deco := UI.lbl("─── ◆ ───", 13, Color(UI.GOLD.r, UI.GOLD.g, UI.GOLD.b, 0.45))
-	deco.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	vb.add_child(deco)
+	# Texte d'accroche narratif
+	var body := UI.lbl_title_wrap(
+		"Les décisions que vous vous apprêtez à prendre façonneront l'âme de votre personnage et dicteront la suite de votre épopée…",
+		16, UI.TEXT
+	)
+	body.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	vb.add_child(body)
 
-	vb.add_child(UI.sp(10))
+	vb.add_child(UI.sp(52))
 
-	var sub := UI.lbl("Bataille tactique narrative", 15, UI.TEXT_DIM)
-	sub.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	vb.add_child(sub)
-
-	vb.add_child(UI.sp(60))
-
-	var btn := UI.make_cta(60)
-	btn.text = "✦  Nouvelle partie"
+	# Bouton principal
+	var btn := UI.make_btn_green(58)
+	btn.text = "Nouvelle partie"
 	btn.pressed.connect(func(): SceneManager._go("onboarding"))
 	vb.add_child(btn)
+
+	vb.add_child(UI.sp(36))
+
+	# Pied de page italique
+	var footer := UI.lbl_wrap(
+		"À mesure que l'aventure suivra son cours, son caractère continuera de s'affirmer ou se métamorphosera selon vos choix…",
+		12, UI.TEXT_DIM
+	)
+	footer.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	vb.add_child(footer)
 
 	vb.add_child(UI.sp_flex())

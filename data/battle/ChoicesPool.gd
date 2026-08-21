@@ -486,6 +486,174 @@ const CORES: Dictionary = {
 			"le commandant se montre. Dernier souffle de moral.",
 		],
 	},
+
+	# ── Percée centrale ────────────────────────────────────────────
+	"charge_center": {
+		"confident": [
+			"tout passe par le centre. L'infanterie perce, les chars déferlent derrière.",
+			"on enfonce leur centre de plein fouet. Pas de feinte, pas de flanc.",
+			"charge centrale directe. On les fracture en deux.",
+			"toutes les forces au centre. Pas de subtilité — on traverse.",
+		],
+		"stable": [
+			"percée centrale. Aucune manœuvre — droit devant.",
+			"on perce par le centre. L'infanterie ouvre la voie, les chars consolident.",
+			"attaque centrale coordonnée. On ne dévie pas.",
+			"on frappe leur milieu. Chars en premier, fantassins derrière.",
+		],
+		"shaken": [
+			"on n'a plus le temps de flanquer. On perce le centre ou on tombe.",
+			"le centre ou rien. On concentre tout là-dedans.",
+			"chars et fantassins au centre. On brise leur ligne ou on perd.",
+			"percée au centre — c'est la seule option qui reste.",
+		],
+		"desperate": [
+			"percée finale par le centre. Tout ou rien.",
+			"on perce le centre à tout prix. Dernier assaut.",
+			"le milieu ou la défaite. On charge.",
+			"frappe centrale finale. C'est notre seule chance.",
+		],
+	},
+
+	# ── Retraite feinte ────────────────────────────────────────────
+	"feigned_retreat": {
+		"confident": [
+			"les fantassins reculent — appât tendu. Les chars surgissent dans la brèche.",
+			"retraite simulée. Laissons-les croire qu'on fuit. Les chars frappent quand ils avancent.",
+			"piège tendu : l'infanterie leurre, les chars embusquent.",
+			"on se retire en façade. Ils avancent — les chars déchargent.",
+		],
+		"stable": [
+			"retraite feinte. Fantassins reculent, chars en attente. On frappe quand ils mordent.",
+			"piège classique : retraite apparente, contre-attaque des chars.",
+			"fantassins en retrait calculé. Les chars frappent quand l'ennemi avance.",
+			"on simule la retraite. Dès qu'ils suivent, les chars surgissent.",
+		],
+		"shaken": [
+			"on n'a plus d'autres options propres. On les attire et on frappe.",
+			"retraite calculée — pas une fuite. Les chars attendent le moment.",
+			"piège tendu malgré notre état. Si ça passe, on renverse tout.",
+			"feinte de retraite. Risqué, mais c'est notre meilleur coup.",
+		],
+		"desperate": [
+			"dernier piège. On recule pour mieux frapper.",
+			"retraite feinte désespérée. Si l'ennemi suit, on contre.",
+			"le piège ou rien. Fantassins reculent, chars restent prêts.",
+			"dernier leurre. On recule — et on frappe fort si ça marche.",
+		],
+	},
+
+	# ── Contre-charge ──────────────────────────────────────────────
+	"counter_charge": {
+		"confident": [
+			"on absorbe leur charge et on répond du double. Les chars avancent au bon moment.",
+			"les tanks tiennent, les archers couvrent. On laisse venir et on contre.",
+			"leur assaut se brise sur notre ligne. Chars en avant pour la réplique.",
+			"on attend leur vague. Les chars avancent pour la casser.",
+		],
+		"stable": [
+			"contre-charge mesurée. On absorbe et on réplique.",
+			"les chars en avant, les fantassins tiennent. On répond à leur pression.",
+			"on laisse venir, on contre. Timing discipliné.",
+			"brace — contre-charge coordonnée. Archers en couverture.",
+		],
+		"shaken": [
+			"on ne peut plus attaquer frontalement. On contre leur prochain assaut.",
+			"contre-charge — c'est plus sûr que d'attaquer à découvert.",
+			"absorber et répondre. C'est notre meilleure option dans cet état.",
+			"on attend leur mouvement pour contre-charger. Pas d'autre choix.",
+		],
+		"desperate": [
+			"contre-charge finale. Ils avancent — on frappe.",
+			"on attend leur charge et on contrecarre. Dernier recours.",
+			"si on frappe quand ils avancent, on a une chance.",
+			"absorption et contre. C'est notre dernier espoir.",
+		],
+	},
+
+	# ── Harcèlement de flanc ───────────────────────────────────────
+	"harass_flanks": {
+		"confident": [
+			"les archers balayent le flanc. Les fantassins pressent le centre.",
+			"harcèlement de flanc. Les archers perturbent, les fantassins avancent.",
+			"archers en balayage, infanterie au centre. On ne leur laisse pas respirer.",
+			"pression multi-axe. Archers sur le flanc, fantassins devant.",
+		],
+		"stable": [
+			"archers en harcèlement de flanc. Fantassins maintiennent le centre.",
+			"on déstabilise leur flanc pendant que l'infanterie avance.",
+			"harcèlement coordonné. Archers à droite, fantassins devant.",
+			"tir de harcèlement. On les occupe sur les flancs.",
+		],
+		"shaken": [
+			"le harcèlement de flanc est notre seul mouvement propre.",
+			"archers sur le flanc — on ne peut pas charger de face.",
+			"harceler les flancs pour acheter du temps. Fantassins en soutien.",
+			"harcèlement — c'est tout ce qu'on peut se permettre.",
+		],
+		"desperate": [
+			"archers au flanc — dernier harcèlement avant la fin.",
+			"on harcèle leurs flancs. C'est tout ce qu'il nous reste.",
+			"tir de harcèlement désespéré. Fantassins avancent quand même.",
+			"harcèlement final de flanc. Achetez-nous du temps.",
+		],
+	},
+
+	# ── Mur de boucliers ───────────────────────────────────────────
+	"shield_wall": {
+		"confident": [
+			"les chars forment un mur en avant. Les fantassins tiennent derrière.",
+			"mur de chars avancé. Personne ne passe.",
+			"bouclier de chars. Les fantassins consolidez derrière. Ligne infranchissable.",
+			"les chars avancent en mur. La ligne tient.",
+		],
+		"stable": [
+			"mur de chars. On protège l'infanterie et on absorbe.",
+			"les chars forment la ligne de défense. Fantassins derrière.",
+			"bouclier en avant. On tient et on attend.",
+			"chars en avant en protection. Ligne solide.",
+		],
+		"shaken": [
+			"mur de chars maintenant. C'est notre meilleure défense.",
+			"bouclier de chars — on ne peut pas se permettre de perdre plus.",
+			"les chars tiennent le mur. Fantassins s'abritent derrière.",
+			"mur de chars — c'est notre seule ligne tenable.",
+		],
+		"desperate": [
+			"mur de chars ou l'effondrement. On tient.",
+			"dernier rempart de chars. La ligne ne bougera pas.",
+			"bouclier de chars — dernière défense possible.",
+			"chars en mur. On ne recule plus. Ici ou nulle part.",
+		],
+	},
+
+	# ── Dispersion et réforme ──────────────────────────────────────
+	"scatter_reform": {
+		"confident": [
+			"on disperse les rangs — plus difficile à cibler. Réforme rapide ensuite.",
+			"dispersion calculée. Ça rend notre formation moins facile à concentrer.",
+			"on s'éparpille puis on se reforme. Tactique de survie proactive.",
+			"dispersion et réforme. On évite de rester une cible facile.",
+		],
+		"stable": [
+			"dispersion des rangs, réforme en position. On évite les concentrations.",
+			"on se disperse pour ne pas offrir de cible. Réforme ensuite.",
+			"scatter et reform. Tactique propre dans ce contexte.",
+			"on éclate notre formation — plus difficile à frapper.",
+		],
+		"shaken": [
+			"on doit se disperser — rester groupés c'est mourir groupés.",
+			"dispersion d'urgence. On évite de prêter une cible facile.",
+			"scatter — c'est plus sûr que de rester en formation.",
+			"on se disperse pour survivre. Réforme après.",
+		],
+		"desperate": [
+			"dispersion totale. C'est notre seul moyen de subsister.",
+			"on se disperse ou on tombe ensemble. Le choix est fait.",
+			"scatter désespéré. Chacun survit comme il peut, puis on reforme.",
+			"dispersion finale. Si on reste groupés, ils nous écrasent.",
+		],
+	},
 }
 
 # ── Données tactiques des choix ────────────────────────────────────
@@ -503,7 +671,6 @@ const TACTICS: Dictionary = {
 		"weights": {"impitoyable": 3, "arrogant": 2, "honorable": 1, "humble": 0},
 		"blocked_if": ["desperate"],
 		"position_req": {"max_dist": 10, "types": [4, 1, 2, 3]},
-		"opp_req": {"max_front_tanks": 2},
 	},
 	"left_flank": {
 		"type": "offensive", "terrain_req": -1, "morale_mod": 6.0,
@@ -517,7 +684,6 @@ const TACTICS: Dictionary = {
 		"weights": {"arrogant": 3, "impitoyable": 2, "honorable": 1, "humble": 1},
 		"blocked_if": [],
 		"position_req": {"max_dist": 12, "types": [4, 1], "col_max": 7},
-		"opp_req": {"left_max_units": 1},
 	},
 	"right_flank": {
 		"type": "offensive", "terrain_req": -1, "morale_mod": 6.0,
@@ -531,7 +697,6 @@ const TACTICS: Dictionary = {
 		"weights": {"arrogant": 3, "impitoyable": 2, "honorable": 1, "humble": 1},
 		"blocked_if": [],
 		"position_req": {"max_dist": 12, "types": [4, 1], "col_min": 10},
-		"opp_req": {"right_max_units": 1},
 	},
 	"pincer": {
 		"type": "tactical", "terrain_req": -1, "morale_mod": 7.0,
@@ -657,5 +822,83 @@ const TACTICS: Dictionary = {
 		"weights": {"impitoyable": 4, "arrogant": 3, "honorable": 1, "humble": 0},
 		"blocked_if": [],
 		"opp_req": {"opp_few_alive": 3},
+	},
+	"charge_center": {
+		"type": "offensive", "terrain_req": -1, "morale_mod": 9.0,
+		"morale_penalty_if_wrong": -7.0,
+		"groups": [
+			{"types": [4],    "dx": 0, "dy": -3},
+			{"types": [1],    "dx": 0, "dy": -2},
+			{"types": [2],    "dx": 0, "dy": -1},
+			{"types": [3, 0], "dx": 0, "dy":  0},
+		],
+		"weights": {"impitoyable": 3, "arrogant": 2, "honorable": 0, "humble": 0},
+		"blocked_if": ["shaken", "desperate"],
+		"opp_req": {"max_front_tanks": 2},
+	},
+	"feigned_retreat": {
+		"type": "offensive", "terrain_req": -1, "morale_mod": 9.0,
+		"morale_penalty_if_wrong": -6.0,
+		"groups": [
+			{"types": [4],    "dx": 0, "dy":  1},
+			{"types": [1],    "dx": 0, "dy": -2},
+			{"types": [2],    "dx": 0, "dy": -1},
+			{"types": [3, 0], "dx": 0, "dy":  0},
+		],
+		"weights": {"humble": 3, "arrogant": 2, "honorable": 1, "impitoyable": 0},
+		"blocked_if": ["desperate"],
+		"position_req": {"requires_both": true},
+		"opp_req": {"max_front_tanks": 2},
+	},
+	"counter_charge": {
+		"type": "tactical", "terrain_req": -1, "morale_mod": 5.0,
+		"morale_penalty_if_wrong": -2.0,
+		"groups": [
+			{"types": [1],    "dx": 0, "dy": -1},
+			{"types": [4],    "dx": 0, "dy":  0},
+			{"types": [2],    "dx": 0, "dy": -1},
+			{"types": [3, 0], "dx": 0, "dy":  0},
+		],
+		"weights": {"honorable": 3, "impitoyable": 2, "humble": 2, "arrogant": 1},
+		"blocked_if": [],
+	},
+	"harass_flanks": {
+		"type": "tactical", "terrain_req": -1, "morale_mod": 5.0,
+		"morale_penalty_if_wrong": -3.0,
+		"groups": [
+			{"types": [2],    "dx":  3, "dy": -2},
+			{"types": [4],    "dx":  0, "dy": -1},
+			{"types": [1],    "dx":  0, "dy":  0},
+			{"types": [3, 0], "dx":  0, "dy":  0},
+		],
+		"weights": {"humble": 3, "honorable": 2, "arrogant": 2, "impitoyable": 1},
+		"blocked_if": [],
+		"position_req": {"max_dist": 10, "types": [2]},
+	},
+	"shield_wall": {
+		"type": "defensive", "terrain_req": -1, "morale_mod": 3.0,
+		"morale_penalty_if_wrong": -1.5,
+		"groups": [
+			{"types": [1],    "dx": 0, "dy": -1},
+			{"types": [4],    "dx": 0, "dy":  0},
+			{"types": [2],    "dx": 0, "dy":  0},
+			{"types": [3],    "dx": 0, "dy": -1},
+			{"types": [0],    "dx": 0, "dy":  0},
+		],
+		"weights": {"honorable": 3, "humble": 2, "impitoyable": 1, "arrogant": 0},
+		"blocked_if": [],
+	},
+	"scatter_reform": {
+		"type": "defensive", "terrain_req": -1, "morale_mod": 1.0,
+		"morale_penalty_if_wrong": -1.0,
+		"groups": [
+			{"types": [4],    "dx": 0, "dy":  1},
+			{"types": [1],    "dx": 0, "dy":  0},
+			{"types": [2],    "dx": 3, "dy":  0},
+			{"types": [3],    "dx": 0, "dy": -1},
+			{"types": [0],    "dx": 0, "dy":  0},
+		],
+		"weights": {"humble": 3, "honorable": 1, "impitoyable": 0, "arrogant": 0},
+		"blocked_if": [],
 	},
 }
